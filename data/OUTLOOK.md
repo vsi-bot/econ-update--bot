@@ -1,6 +1,6 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-01 03:02 UTC_
+_Update terakhir: 2026-12-01 14:55 UTC_
 
 ## Indonesia
 
@@ -11,15 +11,15 @@ _Update terakhir: 2026-12-01 03:02 UTC_
 |  | [Suku bunga Lending Facility](https://www.bi.go.id) | Nov. 2026 | 6.75% |
 |  | [Uang beredar M2 (yoy)](https://www.tradingview.com/economic-calendar/) | Oct. 2026 | 9.3% |
 |  | [Pertumbuhan kredit (yoy)](https://www.bi.go.id) | Oct. 2026 | 13.21% |
-| Inflasi | [Inflasi (yoy)](https://www.bps.go.id/) | Oct. 2026 | 3.23% |
-|  | [Inflasi (mtm)](https://www.bps.go.id/) | Oct. 2026 | 0.22% |
-|  | [Inflasi inti (yoy)](https://www.bps.go.id/) | Oct. 2026 | 2.56% |
+| Inflasi | [Inflasi (yoy)](https://www.bps.go.id/) | Nov. 2026 | 3.01% |
+|  | [Inflasi (mtm)](https://www.bps.go.id/) | Nov. 2026 | -0.04% |
+|  | [Inflasi inti (yoy)](https://www.bps.go.id/) | Nov. 2026 | 2.41% |
 | Pertumbuhan | [Pertumbuhan GDP (yoy)](https://www.bps.go.id/) | Q3 2026 | 5.47% |
 |  | [Pertumbuhan GDP (qoq)](https://www.bps.go.id/) | Q3 2026 | 1.59% |
 |  | [Pertumbuhan GDP setahun penuh](https://www.bps.go.id/) | 2025 | 5.11% |
-| Eksternal | [Neraca perdagangan](https://www.bps.go.id/) | Sep. 2026 | US$3.36B |
-|  | [Ekspor (yoy)](https://www.bps.go.id/) | Sep. 2026 | 11.87% |
-|  | [Impor (yoy)](https://www.bps.go.id/) | Sep. 2026 | 18.41% |
+| Eksternal | [Neraca perdagangan](https://www.bps.go.id/) | Oct. 2026 | US$1.65B |
+|  | [Ekspor (yoy)](https://www.bps.go.id/) | Oct. 2026 | 15.08% |
+|  | [Impor (yoy)](https://www.bps.go.id/) | Oct. 2026 | 20.03% |
 |  | [Cadangan devisa](https://www.bi.go.id) | Oct. 2026 | US$146.8B |
 |  | [Transaksi berjalan (% GDP)](https://www.bi.go.id) | Q3 2026 | -0.5% |
 | Konsumsi & aktivitas | [Indeks keyakinan konsumen](https://www.bi.go.id) | Oct. 2026 | 119.9 |
@@ -31,7 +31,7 @@ _Update terakhir: 2026-12-01 03:02 UTC_
 
 | Kelompok | Indikator | Periode | Nilai |
 |---|---|---|---|
-| Moneter | [Fed Funds Rate - batas atas target (%)](https://fred.stlouisfed.org/series/DFEDTARU) | 2026-11-30 | 4.0 |
+| Moneter | [Fed Funds Rate - batas atas target (%)](https://fred.stlouisfed.org/series/DFEDTARU) | 2026-12-01 | 4.0 |
 |  | [Fed Funds Rate efektif (%)](https://fred.stlouisfed.org/series/FEDFUNDS) | 2026-10-01 | 3.88 |
 | Inflasi | [Inflasi CPI AS (% yoy)](https://fred.stlouisfed.org/series/CPIAUCSL) | 2026-10-01 | 4.08 |
 |  | [Core PCE AS (% yoy)](https://fred.stlouisfed.org/series/PCEPILFE) | 2026-10-01 | 3.26 |

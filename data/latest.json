@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-01 03:02 UTC",
+  "updated_at": "2026-12-01 14:55 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -51,8 +51,8 @@
       "source": "Indonesia",
       "group": "Inflasi",
       "indicator": "Inflasi (yoy)",
-      "period": "Oct. 2026",
-      "value": "3.23%",
+      "period": "Nov. 2026",
+      "value": "3.01%",
       "url": "https://www.bps.go.id/"
     },
     {
@@ -60,8 +60,8 @@
       "source": "Indonesia",
       "group": "Inflasi",
       "indicator": "Inflasi (mtm)",
-      "period": "Oct. 2026",
-      "value": "0.22%",
+      "period": "Nov. 2026",
+      "value": "-0.04%",
       "url": "https://www.bps.go.id/"
     },
     {
@@ -69,8 +69,8 @@
       "source": "Indonesia",
       "group": "Inflasi",
       "indicator": "Inflasi inti (yoy)",
-      "period": "Oct. 2026",
-      "value": "2.56%",
+      "period": "Nov. 2026",
+      "value": "2.41%",
       "url": "https://www.bps.go.id/"
     },
     {
@@ -105,8 +105,8 @@
       "source": "Indonesia",
       "group": "Eksternal",
       "indicator": "Neraca perdagangan",
-      "period": "Sep. 2026",
-      "value": "US$3.36B",
+      "period": "Oct. 2026",
+      "value": "US$1.65B",
       "url": "https://www.bps.go.id/"
     },
     {
@@ -114,8 +114,8 @@
       "source": "Indonesia",
       "group": "Eksternal",
       "indicator": "Ekspor (yoy)",
-      "period": "Sep. 2026",
-      "value": "11.87%",
+      "period": "Oct. 2026",
+      "value": "15.08%",
       "url": "https://www.bps.go.id/"
     },
     {
@@ -123,8 +123,8 @@
       "source": "Indonesia",
       "group": "Eksternal",
       "indicator": "Impor (yoy)",
-      "period": "Sep. 2026",
-      "value": "18.41%",
+      "period": "Oct. 2026",
+      "value": "20.03%",
       "url": "https://www.bps.go.id/"
     },
     {
@@ -186,7 +186,7 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Moneter",
       "indicator": "Fed Funds Rate - batas atas target (%)",
-      "period": "2026-11-30",
+      "period": "2026-12-01",
       "value": 4.0,
       "url": "https://fred.stlouisfed.org/series/DFEDTARU"
     },
