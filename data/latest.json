@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-30 14:14 UTC",
+  "updated_at": "2026-12-01 03:02 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -240,8 +240,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "US Treasury 10 tahun (%)",
-      "period": "2026-11-25",
-      "value": 4.85,
+      "period": "2026-11-27",
+      "value": 4.94,
       "url": "https://fred.stlouisfed.org/series/DGS10"
     },
     {
@@ -249,8 +249,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "Indeks dolar AS (broad)",
-      "period": "2026-11-20",
-      "value": 123.6,
+      "period": "2026-11-27",
+      "value": 123.99,
       "url": "https://fred.stlouisfed.org/series/DTWEXBGS"
     },
     {
