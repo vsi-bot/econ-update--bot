@@ -25,7 +25,7 @@
     "TV:ECONOMICS:IDGDPQQ": "Q3 2026|1.59%",
     "TV:ECONOMICS:IDEXPYY": "Oct. 2026|15.08%",
     "TV:ECONOMICS:IDIMPYY": "Oct. 2026|20.03%",
-    "TV:ECONOMICS:IDFER": "Oct. 2026|US$146.8B",
+    "TV:ECONOMICS:IDFER": "Nov. 2026|US$147.9B",
     "TV:ID|Current Account to GDP": "Q3 2026|-0.5%",
     "TV:ECONOMICS:IDCCI": "Oct. 2026|119.9",
     "TV:ECONOMICS:IDRSYY": "Sep. 2026|0.6%",
@@ -33,23 +33,23 @@
     "TV:ID|Indonesia-Sales & Orders-Motorbike Sales YY*": "Oct. 2026|7.9%"
   },
   "seen_news": [
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260520a.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260526a.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260709a.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617b.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261013a.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260714a.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260819a.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260526a.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260825a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261118a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916b.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260708a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260714a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617b.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260520a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm",
     "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261007a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260819a.htm",
-    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261013a.htm"
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261118a.htm",
+    "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916b.htm"
   ]
 }

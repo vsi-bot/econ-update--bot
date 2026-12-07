@@ -1,6 +1,6 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-07 04:54 UTC_
+_Update terakhir: 2026-12-07 09:08 UTC_
 
 ## Indonesia
 
@@ -20,7 +20,7 @@ _Update terakhir: 2026-12-07 04:54 UTC_
 | Eksternal | [Neraca perdagangan](https://www.bps.go.id/) | Oct. 2026 | US$1.65B |
 |  | [Ekspor (yoy)](https://www.bps.go.id/) | Oct. 2026 | 15.08% |
 |  | [Impor (yoy)](https://www.bps.go.id/) | Oct. 2026 | 20.03% |
-|  | [Cadangan devisa](https://www.bi.go.id) | Oct. 2026 | US$146.8B |
+|  | [Cadangan devisa](https://www.bi.go.id) | Nov. 2026 | US$147.9B |
 |  | [Transaksi berjalan (% GDP)](https://www.bi.go.id) | Q3 2026 | -0.5% |
 | Konsumsi & aktivitas | [Indeks keyakinan konsumen](https://www.bi.go.id) | Oct. 2026 | 119.9 |
 |  | [Penjualan ritel (yoy)](https://www.bi.go.id) | Sep. 2026 | 0.6% |

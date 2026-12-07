@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07 04:54 UTC",
+  "updated_at": "2026-12-07 09:08 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -132,8 +132,8 @@
       "source": "Indonesia",
       "group": "Eksternal",
       "indicator": "Cadangan devisa",
-      "period": "Oct. 2026",
-      "value": "US$146.8B",
+      "period": "Nov. 2026",
+      "value": "US$147.9B",
       "url": "https://www.bi.go.id"
     },
     {
