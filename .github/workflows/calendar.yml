@@ -16,6 +16,21 @@ on:
         required: false
         default: false
         type: boolean
+      test_match:
+        description: "Tes: judul rilis yang dicari, mis. Non Farm Payrolls (kosong = rilis terakhir)"
+        required: false
+        default: ""
+        type: string
+      test_country:
+        description: "Tes: kode negara, mis. US atau ID (kosong = semua)"
+        required: false
+        default: ""
+        type: string
+      test_back_days:
+        description: "Tes: cari rilis sampai berapa hari ke belakang"
+        required: false
+        default: "7"
+        type: string
 
 concurrency:
   group: repo-write
@@ -55,6 +70,9 @@ jobs:
           COUNTRIES: ID,US,CN,EU,JP
           MIN_ALERT: SEDANG
           TEST_SEND: "1"
+          TEST_MATCH: ${{ inputs.test_match }}
+          TEST_COUNTRY: ${{ inputs.test_country }}
+          TEST_BACK_DAYS: ${{ inputs.test_back_days }}
       - name: Simpan state
         if: always()
         run: |
