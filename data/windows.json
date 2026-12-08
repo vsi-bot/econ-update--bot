@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T15:30:26Z",
+ "generated_at": "2026-12-08T23:50:35Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -158,6 +158,15 @@
     "US PPI Ex Food Energy and Trade Services YoY Tue 20:30 WIB",
     "US PPI Machinery Manufacturing Tue 20:30 WIB",
     "US PPI Tue 20:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-15T23:55:00Z",
+   "end": "2026-12-16T00:15:00Z",
+   "start_wib": "Rab, 16 Des 2026 06:55 WIB",
+   "end_wib": "Rab, 16 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
    ]
   }
  ]
