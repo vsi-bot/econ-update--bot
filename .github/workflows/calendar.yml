@@ -1,14 +1,17 @@
 name: Calendar Bot (TradingView -> Discord)
 
+# Cara kerja (sejak 8 Des 2026):
+#   Cron GitHub tidak bisa diandalkan (7 Des: dari ~200 jadwal tiap 5 menit, cuma 1 yang jalan).
+#   Jadi bot sekarang berjalan sebagai LOOP di dalam satu job: cek kalender tiap 3 menit
+#   selama ±5,5 jam, lalu job memicu dirinya sendiri lagi (workflow_dispatch boleh dipicu GITHUB_TOKEN).
+#   Akhir pekan (Jumat 21:00 UTC s/d Minggu 22:00 UTC) loop berhenti dan tidak memicu ulang.
+#   Cron di bawah hanya penjaga: menyalakan loop kalau rantainya putus atau setelah akhir pekan.
+#   Kalau loop sedang jalan, run dari cron cuma antre lalu dibatalkan GitHub (normal, abaikan).
+
 on:
   schedule:
-    # Tiap 5 menit pada jam rilis, supaya angka yang sudah keluar terkirim paling lambat 5 menit.
-    # GitHub memakai UTC. 00:00 UTC = 07:00 WIB. Jadwal harian tetap sekali pada run pertama jam >= 7 WIB.
-    #   23:00 UTC Minggu–Kamis = 06:00–06:59 WIB Senin–Jumat (Jepang pagi, sebelum kalender 07:00)
-    #   00:00–16:59 UTC Senin–Jumat = 07:00–23:59 WIB (Indonesia, China, Eropa, data AS)
-    #   18:00–19:59 UTC Senin–Jumat = 01:00–02:59 WIB (FOMC)
-    - cron: "*/5 23 * * 0-4"
-    - cron: "*/5 0-16,18-19 * * 1-5"
+    - cron: "7,37 22,23 * * 0"   # Minggu malam UTC = Senin 05:07–06:37 WIB: nyalakan setelah akhir pekan
+    - cron: "17 * * * 1-5"       # penjaga tiap jam Senin–Jumat
   workflow_dispatch:
     inputs:
       test_send:
@@ -32,17 +35,20 @@ on:
         default: "7"
         type: string
 
-concurrency:
-  group: repo-write
-  cancel-in-progress: false
-
 permissions:
   contents: write
 
 jobs:
-  run:
+  loop:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.test_send != true }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
+    concurrency:
+      group: calendar-loop
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write   # untuk memicu run berikutnya
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -50,9 +56,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install --quiet requests matplotlib
-      - name: Jalankan calendar bot
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.test_send != true }}
-        run: python calendar_bot.py
+      - name: Pantau rilis (loop tiap 3 menit)
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
@@ -62,8 +66,63 @@ jobs:
           MIN_ALERT: SEDANG
           SEND_PREVIEW: "1"
           PREVIEW_HOUR_WIB: "7"
-      - name: Satu rilis ke Discord
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_send == true }}
+          LOOP_MINUTES: "330"
+          LOOP_SLEEP: "180"
+        run: |
+          git config user.name "econ-bot"
+          git config user.email "econ-bot@users.noreply.github.com"
+          simpan() {
+            git add data/calendar_state.json
+            git diff --cached --quiet && return 0
+            git commit -q -m "calendar: state update"
+            for i in 1 2 3 4 5; do
+              git pull -q --rebase --autostash && git push -q && return 0
+              sleep $((i * 5))
+            done
+            echo "::warning::Gagal push state, dicoba lagi di putaran berikutnya"
+          }
+          akhir_pekan() {
+            local dow hr
+            dow=$(date -u +%u); hr=$((10#$(date -u +%H)))
+            { [ "$dow" -eq 5 ] && [ "$hr" -ge 21 ]; } || [ "$dow" -eq 6 ] || { [ "$dow" -eq 7 ] && [ "$hr" -lt 22 ]; }
+          }
+          end=$(( $(date +%s) + LOOP_MINUTES * 60 ))
+          putaran=0
+          while :; do
+            if akhir_pekan; then
+              echo "Akhir pekan: loop berhenti, dinyalakan lagi oleh cron Minggu malam."
+              echo "AKHIR_PEKAN=1" >> "$GITHUB_ENV"
+              break
+            fi
+            putaran=$((putaran + 1))
+            echo "::group::Putaran $putaran $(date -u +%H:%M) UTC"
+            python calendar_bot.py || echo "::warning::calendar_bot gagal di putaran $putaran, lanjut"
+            simpan
+            echo "::endgroup::"
+            [ "$(date +%s)" -ge "$end" ] && break
+            sleep "$LOOP_SLEEP"
+          done
+      - name: Lanjutkan loop (picu run berikutnya)
+        if: ${{ always() && env.AKHIR_PEKAN != '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run calendar.yml --ref "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY"
+
+  tes:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_send == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: calendar-tes
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --quiet requests matplotlib
+      - name: Satu rilis ke Discord (tidak mengubah catatan bot)
         run: python calendar_bot.py
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -73,13 +132,3 @@ jobs:
           TEST_MATCH: ${{ inputs.test_match }}
           TEST_COUNTRY: ${{ inputs.test_country }}
           TEST_BACK_DAYS: ${{ inputs.test_back_days }}
-      - name: Simpan state
-        if: always()
-        run: |
-          git config user.name "econ-bot"
-          git config user.email "econ-bot@users.noreply.github.com"
-          git add data/calendar_state.json || exit 0
-          git diff --cached --quiet && exit 0
-          git commit -m "calendar: state update"
-          git pull --rebase --autostash
-          git push

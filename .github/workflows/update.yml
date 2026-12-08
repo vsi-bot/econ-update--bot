@@ -34,5 +34,8 @@ jobs:
           git config user.email "econ-bot@users.noreply.github.com"
           git add data/
           git diff --cached --quiet || git commit -m "data: update $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git pull --rebase --autostash
-          git push
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))   # calendar bot bisa push di saat yang sama, coba lagi
+          done
+          exit 1
