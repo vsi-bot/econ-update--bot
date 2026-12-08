@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T12:57:00Z",
+ "generated_at": "2026-12-08T13:27:46Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -16,6 +16,7 @@
    "end_wib": "Sel, 08 Des 2026 22:30 WIB",
    "events": [
     "US NFIB Business Optimism Index Tue 18:00 WIB",
+    "US ADP Employment Change Weekly Tue 19:15 WIB",
     "US ADP Employment Change Weekly Tue 20:15 WIB",
     "US Nonfarm Productivity QoQ Revised Tue 20:30 WIB"
    ]
@@ -160,6 +161,15 @@
    "end_wib": "Sel, 15 Des 2026 16:00 WIB",
    "events": [
     "CN Foreign Direct Investment (YTD) YoY Tue 14:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-15T12:45:00Z",
+   "end": "2026-12-15T15:15:00Z",
+   "start_wib": "Sel, 15 Des 2026 19:45 WIB",
+   "end_wib": "Sel, 15 Des 2026 22:15 WIB",
+   "events": [
+    "US ADP Employment Change Weekly Tue 20:15 WIB"
    ]
   }
  ]
