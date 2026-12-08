@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T15:29:21Z",
+ "generated_at": "2026-12-08T15:30:26Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,18 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-08T10:30:00Z",
-   "end": "2026-12-08T15:30:00Z",
-   "start_wib": "Sel, 08 Des 2026 17:30 WIB",
-   "end_wib": "Sel, 08 Des 2026 22:30 WIB",
-   "events": [
-    "US NFIB Business Optimism Index Tue 18:00 WIB",
-    "US ADP Employment Change Weekly Tue 19:15 WIB",
-    "US ADP Employment Change Weekly Tue 20:15 WIB",
-    "US Nonfarm Productivity QoQ Revised Tue 20:30 WIB"
-   ]
-  },
   {
    "start": "2026-12-08T23:55:00Z",
    "end": "2026-12-09T05:00:00Z",
