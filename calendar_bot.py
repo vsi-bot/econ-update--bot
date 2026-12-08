@@ -1827,7 +1827,10 @@ def main():
     # 1) jadwal harian, sekali, pada run pertama pukul 07:00 WIB atau sesudahnya
     today = now.astimezone(WIB).date()
     if SEND_PREVIEW and now.astimezone(WIB).hour >= PREVIEW_HOUR and st.get("preview_date") != str(today):
-        discord(daily_preview_embeds(events, now))
+        # Bot kini jalan 24/7: Sabtu/Minggu hanya kirim kalau memang ada rilis penting hari itu.
+        ada_rilis = any(_on_daily_slate(e, today) and LEVEL_RANK[classify(e)[0]] >= 1 for e in events)
+        if today.weekday() < 5 or ada_rilis:
+            discord(daily_preview_embeds(events, now))
         st["preview_date"] = str(today)
 
     # 2) pengingat ±30 menit sebelum event TINGGI

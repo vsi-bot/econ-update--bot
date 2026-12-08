@@ -1,17 +1,22 @@
 name: Calendar Bot (TradingView -> Discord)
 
-# Cara kerja (sejak 8 Des 2026):
-#   Cron GitHub tidak bisa diandalkan (7 Des: dari ~200 jadwal tiap 5 menit, cuma 1 yang jalan).
-#   Jadi bot sekarang berjalan sebagai LOOP di dalam satu job: cek kalender tiap 3 menit
-#   selama ±5,5 jam, lalu job memicu dirinya sendiri lagi (workflow_dispatch boleh dipicu GITHUB_TOKEN).
-#   Akhir pekan (Jumat 21:00 UTC s/d Minggu 22:00 UTC) loop berhenti dan tidak memicu ulang.
-#   Cron di bawah hanya penjaga: menyalakan loop kalau rantainya putus atau setelah akhir pekan.
-#   Kalau loop sedang jalan, run dari cron cuma antre lalu dibatalkan GitHub (normal, abaikan).
+# Cara kerja (jendela rilis, sejak Des 2026):
+#   Bot HANYA jalan di "jendela pantau": 30 menit sebelum s/d 2 jam sesudah jadwal rilis
+#   berdampak SEDANG/TINGGI (diperpanjang s/d 4 jam kalau angkanya telat), plus 06:55-07:15 WIB
+#   untuk kalender harian. Rencananya disusun jendela.py ke data/windows.json.
+#
+#   Siapa yang membangunkan bot:
+#     1. Apps Script "Pemicu Econ Bot" (utama): cek data/windows.json tiap 5 menit,
+#        memicu workflow ini saat jendela dimulai. Butuh token GitHub di Script Properties.
+#     2. Cron di bawah (cadangan): tiap jam, kalau Apps Script mati. Kalau tidak ada jendela,
+#        run ini cuma menyusun ulang rencana lalu selesai dalam ±1 menit.
+#     3. Bot sendiri: kalau jendela masih aktif saat job mendekati batas 6 jam GitHub,
+#        job memicu run berikutnya.
+#   Di dalam jendela bot cek tiap 1 menit. Di luar jendela tidak ada job yang jalan.
 
 on:
   schedule:
-    - cron: "7,37 22,23 * * 0"   # Minggu malam UTC = Senin 05:07–06:37 WIB: nyalakan setelah akhir pekan
-    - cron: "17 * * * 1-5"       # penjaga tiap jam Senin–Jumat
+    - cron: "17 * * * *"   # cadangan tiap jam, 24/7
   workflow_dispatch:
     inputs:
       test_send:
@@ -39,7 +44,7 @@ permissions:
   contents: write
 
 jobs:
-  loop:
+  pantau:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.test_send != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -48,7 +53,19 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-      actions: write   # untuk memicu run berikutnya
+      actions: write   # untuk memicu run berikutnya kalau jendela lebih panjang dari 1 job
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
+      SHEETS_TOKEN: ${{ secrets.SHEETS_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      COUNTRIES: ID,US,CN,EU,JP
+      MIN_ALERT: SEDANG
+      SEND_PREVIEW: "1"
+      PREVIEW_HOUR_WIB: "7"
+      LOOP_MINUTES: "330"      # batas satu job (GitHub maks 360 menit)
+      LOOP_SLEEP: "60"         # jeda antar-cek di dalam jendela
+      RENCANA_SETIAP: "1800"   # susun ulang rencana tiap 30 menit
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,23 +73,14 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install --quiet requests matplotlib
-      - name: Pantau rilis (loop tiap 3 menit)
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
-          SHEETS_TOKEN: ${{ secrets.SHEETS_TOKEN }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          COUNTRIES: ID,US,CN,EU,JP
-          MIN_ALERT: SEDANG
-          SEND_PREVIEW: "1"
-          PREVIEW_HOUR_WIB: "7"
-          LOOP_MINUTES: "330"
-          LOOP_SLEEP: "180"
+      - name: Pantau selama jendela rilis aktif
         run: |
           git config user.name "econ-bot"
           git config user.email "econ-bot@users.noreply.github.com"
           simpan() {
-            git add data/calendar_state.json
+            for f in data/calendar_state.json data/windows.json data/windows_state.json; do
+              [ -f "$f" ] && git add "$f"
+            done
             git diff --cached --quiet && return 0
             git commit -q -m "calendar: state update"
             for i in 1 2 3 4 5; do
@@ -81,29 +89,43 @@ jobs:
             done
             echo "::warning::Gagal push state, dicoba lagi di putaran berikutnya"
           }
-          akhir_pekan() {
-            local dow hr
-            dow=$(date -u +%u); hr=$((10#$(date -u +%H)))
-            { [ "$dow" -eq 5 ] && [ "$hr" -ge 21 ]; } || [ "$dow" -eq 6 ] || { [ "$dow" -eq 7 ] && [ "$hr" -lt 22 ]; }
+          langkah() {
+            python calendar_bot.py || echo "::warning::calendar_bot gagal, lanjut"
+            simpan
           }
-          end=$(( $(date +%s) + LOOP_MINUTES * 60 ))
-          putaran=0
+          rencana() {
+            python jendela.py rencana || echo "::warning::Gagal menyusun rencana jendela"
+            rencana_at=$(date +%s)
+          }
+
+          mulai=$(date +%s)
+          rencana
+          python jendela.py peringatan || true
+          langkah                      # selalu cek sekali: menyusulkan rilis yang terlewat
+          python jendela.py lihat || true
+
           while :; do
-            if akhir_pekan; then
-              echo "Akhir pekan: loop berhenti, dinyalakan lagi oleh cron Minggu malam."
-              echo "AKHIR_PEKAN=1" >> "$GITHUB_ENV"
+            k=$(python jendela.py cek || echo AKTIF)
+            if [ "$k" = "SELESAI" ]; then   # pastikan dengan rencana terbaru sebelum berhenti
+              rencana; simpan
+              k=$(python jendela.py cek || echo AKTIF)
+            fi
+            echo "$(date -u +%H:%M) UTC -> $k"
+            [ "$k" = "SELESAI" ] && { echo "Tidak ada jendela aktif. Selesai."; break; }
+            if [ $(( $(date +%s) - mulai )) -ge $(( LOOP_MINUTES * 60 )) ]; then
+              echo "Batas durasi job tercapai, jendela masih aktif: memicu run berikutnya."
+              echo "LANJUT=1" >> "$GITHUB_ENV"
               break
             fi
-            putaran=$((putaran + 1))
-            echo "::group::Putaran $putaran $(date -u +%H:%M) UTC"
-            python calendar_bot.py || echo "::warning::calendar_bot gagal di putaran $putaran, lanjut"
-            simpan
-            echo "::endgroup::"
-            [ "$(date +%s)" -ge "$end" ] && break
+            [ $(( $(date +%s) - rencana_at )) -ge "$RENCANA_SETIAP" ] && { rencana; simpan; }
             sleep "$LOOP_SLEEP"
+            case "$k" in
+              AKTIF) langkah ;;
+              *) ;;                       # TUNGGU: jendela berikutnya < 60 menit lagi
+            esac
           done
-      - name: Lanjutkan loop (picu run berikutnya)
-        if: ${{ always() && env.AKHIR_PEKAN != '1' }}
+      - name: Lanjutkan di run berikutnya
+        if: ${{ always() && env.LANJUT == '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run calendar.yml --ref "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY"
