@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T13:27:46Z",
+ "generated_at": "2026-12-08T13:58:17Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -23,13 +23,14 @@
   },
   {
    "start": "2026-12-08T23:55:00Z",
-   "end": "2026-12-09T03:30:00Z",
+   "end": "2026-12-09T05:00:00Z",
    "start_wib": "Rab, 09 Des 2026 06:55 WIB",
-   "end_wib": "Rab, 09 Des 2026 10:30 WIB",
+   "end_wib": "Rab, 09 Des 2026 12:00 WIB",
    "events": [
     "kalender harian 07:00 WIB",
     "CN Inflation Rate YoY Wed 08:30 WIB",
-    "CN Inflation Rate MoM Wed 08:30 WIB"
+    "CN Inflation Rate MoM Wed 08:30 WIB",
+    "ID Retail Sales YoY Wed 10:00 WIB"
    ]
   },
   {
@@ -57,15 +58,6 @@
    "end_wib": "Kam, 10 Des 2026 07:15 WIB",
    "events": [
     "kalender harian 07:00 WIB"
-   ]
-  },
-  {
-   "start": "2026-12-10T02:30:00Z",
-   "end": "2026-12-10T05:00:00Z",
-   "start_wib": "Kam, 10 Des 2026 09:30 WIB",
-   "end_wib": "Kam, 10 Des 2026 12:00 WIB",
-   "events": [
-    "ID Retail Sales YoY Thu 10:00 WIB"
    ]
   },
   {
@@ -165,11 +157,19 @@
   },
   {
    "start": "2026-12-15T12:45:00Z",
-   "end": "2026-12-15T15:15:00Z",
+   "end": "2026-12-15T15:30:00Z",
    "start_wib": "Sel, 15 Des 2026 19:45 WIB",
-   "end_wib": "Sel, 15 Des 2026 22:15 WIB",
+   "end_wib": "Sel, 15 Des 2026 22:30 WIB",
    "events": [
-    "US ADP Employment Change Weekly Tue 20:15 WIB"
+    "US ADP Employment Change Weekly Tue 20:15 WIB",
+    "US PPI Ex Food Energy and Trade Services MoM Tue 20:30 WIB",
+    "US Core PPI YoY Tue 20:30 WIB",
+    "US PPI MoM Tue 20:30 WIB",
+    "US PPI YoY Tue 20:30 WIB",
+    "US Core PPI MoM Tue 20:30 WIB",
+    "US PPI Ex Food Energy and Trade Services YoY Tue 20:30 WIB",
+    "US PPI Machinery Manufacturing Tue 20:30 WIB",
+    "US PPI Tue 20:30 WIB"
    ]
   }
  ]
