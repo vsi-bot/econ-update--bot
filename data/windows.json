@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T01:57:59Z",
+ "generated_at": "2026-12-08T02:28:05Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -151,6 +151,18 @@
    "end_wib": "Sel, 15 Des 2026 07:15 WIB",
    "events": [
     "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-15T01:30:00Z",
+   "end": "2026-12-15T04:00:00Z",
+   "start_wib": "Sel, 15 Des 2026 08:30 WIB",
+   "end_wib": "Sel, 15 Des 2026 11:00 WIB",
+   "events": [
+    "CN Industrial Production YoY Tue 09:00 WIB",
+    "CN Retail Sales YoY Tue 09:00 WIB",
+    "CN Industrial Production YTD YoY Tue 09:00 WIB",
+    "CN Retail Sales YTD YoY Tue 09:00 WIB"
    ]
   }
  ]
