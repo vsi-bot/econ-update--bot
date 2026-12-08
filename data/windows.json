@@ -1,0 +1,157 @@
+{
+ "generated_at": "2026-12-08T01:57:59Z",
+ "source": "tradingview",
+ "params": {
+  "sebelum_menit": 30,
+  "sesudah_menit": 120,
+  "perpanjang_maks_menit": 240,
+  "gabung_menit": 60,
+  "min_alert": "SEDANG"
+ },
+ "windows": [
+  {
+   "start": "2026-12-08T02:30:00Z",
+   "end": "2026-12-08T05:00:00Z",
+   "start_wib": "Sel, 08 Des 2026 09:30 WIB",
+   "end_wib": "Sel, 08 Des 2026 12:00 WIB",
+   "events": [
+    "CN Exports YoY Tue 10:00 WIB",
+    "CN Imports YoY Tue 10:00 WIB",
+    "CN Balance of Trade Tue 10:00 WIB",
+    "ID Consumer Confidence Tue 10:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-08T10:30:00Z",
+   "end": "2026-12-08T15:30:00Z",
+   "start_wib": "Sel, 08 Des 2026 17:30 WIB",
+   "end_wib": "Sel, 08 Des 2026 22:30 WIB",
+   "events": [
+    "US NFIB Business Optimism Index Tue 18:00 WIB",
+    "US ADP Employment Change Weekly Tue 20:15 WIB",
+    "US Nonfarm Productivity QoQ Revised Tue 20:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-08T23:55:00Z",
+   "end": "2026-12-09T03:30:00Z",
+   "start_wib": "Rab, 09 Des 2026 06:55 WIB",
+   "end_wib": "Rab, 09 Des 2026 10:30 WIB",
+   "events": [
+    "kalender harian 07:00 WIB",
+    "CN Inflation Rate YoY Wed 08:30 WIB",
+    "CN Inflation Rate MoM Wed 08:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-09T14:30:00Z",
+   "end": "2026-12-09T17:00:00Z",
+   "start_wib": "Rab, 09 Des 2026 21:30 WIB",
+   "end_wib": "Kam, 10 Des 2026 00:00 WIB",
+   "events": [
+    "US Existing Home Sales Wed 22:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-09T18:30:00Z",
+   "end": "2026-12-09T21:00:00Z",
+   "start_wib": "Kam, 10 Des 2026 01:30 WIB",
+   "end_wib": "Kam, 10 Des 2026 04:00 WIB",
+   "events": [
+    "US Interest Rate Thu 02:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-09T23:55:00Z",
+   "end": "2026-12-10T00:15:00Z",
+   "start_wib": "Kam, 10 Des 2026 06:55 WIB",
+   "end_wib": "Kam, 10 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-10T02:30:00Z",
+   "end": "2026-12-10T05:00:00Z",
+   "start_wib": "Kam, 10 Des 2026 09:30 WIB",
+   "end_wib": "Kam, 10 Des 2026 12:00 WIB",
+   "events": [
+    "ID Retail Sales YoY Thu 10:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-10T13:00:00Z",
+   "end": "2026-12-10T18:00:00Z",
+   "start_wib": "Kam, 10 Des 2026 20:00 WIB",
+   "end_wib": "Jum, 11 Des 2026 01:00 WIB",
+   "events": [
+    "US Core Inflation Rate MoM Thu 20:30 WIB",
+    "US Core Inflation Rate YoY Thu 20:30 WIB",
+    "US Inflation Rate MoM Thu 20:30 WIB",
+    "US Inflation Rate MoM NSA Thu 20:30 WIB",
+    "US CPI-W Thu 20:30 WIB",
+    "US CPI Thu 20:30 WIB",
+    "US Inflation Rate YoY Thu 20:30 WIB",
+    "US CPI seasonally adjusted Thu 20:30 WIB",
+    "US Jobless Claims 4-week Average Thu 20:30 WIB",
+    "US Initial Jobless Claims Thu 20:30 WIB",
+    "US Continuing Jobless Claims Thu 20:30 WIB",
+    "US Cleveland Fed CPI MoM Thu 23:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-10T23:55:00Z",
+   "end": "2026-12-11T00:15:00Z",
+   "start_wib": "Jum, 11 Des 2026 06:55 WIB",
+   "end_wib": "Jum, 11 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-11T01:30:00Z",
+   "end": "2026-12-11T04:00:00Z",
+   "start_wib": "Jum, 11 Des 2026 08:30 WIB",
+   "end_wib": "Jum, 11 Des 2026 11:00 WIB",
+   "events": [
+    "ID LSEG/Ipsos Primary Consumer Sentiment Index Fri 09:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-11T23:55:00Z",
+   "end": "2026-12-12T00:15:00Z",
+   "start_wib": "Sab, 12 Des 2026 06:55 WIB",
+   "end_wib": "Sab, 12 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-12T23:55:00Z",
+   "end": "2026-12-13T00:15:00Z",
+   "start_wib": "Min, 13 Des 2026 06:55 WIB",
+   "end_wib": "Min, 13 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-13T23:55:00Z",
+   "end": "2026-12-14T00:15:00Z",
+   "start_wib": "Sen, 14 Des 2026 06:55 WIB",
+   "end_wib": "Sen, 14 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-14T23:55:00Z",
+   "end": "2026-12-15T00:15:00Z",
+   "start_wib": "Sel, 15 Des 2026 06:55 WIB",
+   "end_wib": "Sel, 15 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  }
+ ]
+}
