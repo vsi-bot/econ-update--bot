@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T04:29:46Z",
+ "generated_at": "2026-12-08T05:00:47Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,18 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-08T02:30:00Z",
-   "end": "2026-12-08T05:00:00Z",
-   "start_wib": "Sel, 08 Des 2026 09:30 WIB",
-   "end_wib": "Sel, 08 Des 2026 12:00 WIB",
-   "events": [
-    "CN Exports YoY Tue 10:00 WIB",
-    "CN Imports YoY Tue 10:00 WIB",
-    "CN Balance of Trade Tue 10:00 WIB",
-    "ID Consumer Confidence Tue 10:00 WIB"
-   ]
-  },
   {
    "start": "2026-12-08T10:30:00Z",
    "end": "2026-12-08T15:30:00Z",
