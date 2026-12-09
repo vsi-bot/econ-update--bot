@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T04:54:11Z",
+ "generated_at": "2026-12-09T05:00:24Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,18 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-08T23:55:00Z",
-   "end": "2026-12-09T05:00:00Z",
-   "start_wib": "Rab, 09 Des 2026 06:55 WIB",
-   "end_wib": "Rab, 09 Des 2026 12:00 WIB",
-   "events": [
-    "kalender harian 07:00 WIB",
-    "CN Inflation Rate YoY Wed 08:30 WIB",
-    "CN Inflation Rate MoM Wed 08:30 WIB",
-    "ID Retail Sales YoY Wed 10:00 WIB"
-   ]
-  },
   {
    "start": "2026-12-09T14:30:00Z",
    "end": "2026-12-09T17:00:00Z",
