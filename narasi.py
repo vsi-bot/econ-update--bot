@@ -20,7 +20,7 @@ Semua dampak pasar ditulis sebagai proyeksi (berpotensi, cenderung, berisiko, be
 Fakta rilis ditulis pasti. Tidak ada nama saham, hanya sektor.
 
 Fungsi utama:
-  susun(ev, riwayat)  -> {"teks", "banding", "kabar", "profil"}
+  susun(ev, riwayat)  -> {"poin", "teks", "banding", "kabar", "profil"}
   kabar(ev)           -> "good" / "bad" / "neutral" (warna garis embed dan grafik)
   nilai(ev, v)        -> angka berformat Indonesia lengkap dengan satuan
 """
@@ -198,6 +198,13 @@ _PERILIS = [
 ]
 
 
+def sumber_singkat(ev):
+    """'BLS', 'BPS', 'Bank Indonesia' ... untuk footer."""
+    nama = perilis(ev)
+    m = re.search(r"\(([^)]+)\)$", nama)
+    return m.group(1) if m else (nama or (ev.get("source") or ""))
+
+
 def perilis(ev):
     src = (ev.get("source") or "").lower()
     c = ev.get("country")
@@ -238,29 +245,109 @@ class Profil:
 
 
 # ---- kalimat dampak yang dipakai bersama untuk data AS
-_US_HAWK = ("{alasan} berpotensi mengurangi peluang pemangkasan suku bunga The Fed dalam waktu dekat, "
-            "sehingga yield US Treasury tenor pendek dan dolar AS cenderung menguat, sementara saham "
-            "sektor teknologi dan sektor yang sensitif terhadap suku bunga berisiko tertekan.")
-_US_DOVE = ("{alasan} berpotensi memperkuat ekspektasi pemangkasan suku bunga The Fed, sehingga yield "
-            "US Treasury tenor pendek dan dolar AS cenderung melemah, sementara saham sektor yang "
-            "sensitif terhadap suku bunga berpeluang terangkat.")
-_ID_HAWK = ("Bagi Indonesia, dolar yang lebih kuat berisiko menekan rupiah dan memicu arus keluar "
-            "dana asing dari SBN.")
-_ID_DOVE = ("Bagi Indonesia, pelemahan dolar berpeluang mendukung penguatan rupiah dan masuknya dana "
-            "asing ke SBN.")
-_ID_KOMODITAS_NAIK = ("Bagi Indonesia, kondisi ini berpeluang memberi sentimen positif bagi saham sektor "
-                      "komoditas dan pertambangan seperti batu bara dan nikel, serta mendukung penerimaan "
-                      "ekspor yang menopang rupiah.")
-_ID_KOMODITAS_TURUN = ("Bagi Indonesia, kondisi ini berisiko membebani saham sektor komoditas dan "
-                       "pertambangan serta prospek ekspor batu bara, nikel, dan CPO.")
+_US_HAWK = ("Peluang pemangkasan bunga The Fed berpotensi mengecil, sehingga yield UST dan dolar AS cenderung "
+            "menguat; saham teknologi dan sektor sensitif suku bunga berisiko tertekan.")
+_US_DOVE = ("Ekspektasi pemangkasan bunga The Fed berpotensi menguat, sehingga yield UST dan dolar AS cenderung "
+            "melemah; saham sektor sensitif suku bunga berpeluang terangkat.")
+_ID_HAWK = "Bagi Indonesia, dolar yang menguat berisiko menekan rupiah dan memicu arus keluar asing dari SBN."
+_ID_DOVE = "Bagi Indonesia, dolar yang melemah berpeluang mendukung rupiah dan arus masuk asing ke SBN."
+_ID_KOMODITAS_NAIK = ("Bagi Indonesia, kondisi ini berpeluang mengangkat saham komoditas seperti batu bara dan "
+                      "nikel, serta menopang ekspor dan rupiah.")
+_ID_KOMODITAS_TURUN = ("Bagi Indonesia, kondisi ini berisiko membebani saham komoditas dan prospek ekspor batu "
+                       "bara, nikel, dan CPO.")
 
 
 def _h(alasan):
-    return _US_HAWK.replace("{alasan}", alasan)
+    return _US_HAWK
 
 
 def _d(alasan):
-    return _US_DOVE.replace("{alasan}", alasan)
+    return _US_DOVE
+
+
+# ---- rotasi aset: ke mana dana berpotensi berpindah (jangka pendek), lalu skenario bila berlanjut
+ROTASI = {
+    "us_kuat": "Dana berpotensi kembali ke dolar AS dan UST tenor pendek, sementara emas (XAU) dan saham "
+               "teknologi rawan aksi ambil untung. Bila ekonomi tetap kuat, saham siklikal seperti perbankan "
+               "dan industri cenderung lebih diuntungkan.",
+    "us_lemah": "Dana berpotensi masuk ke emas (XAU), UST tenor panjang, dan saham teknologi. Bila berlanjut "
+                "jadi perlambatan, emas dan UST tetap diuntungkan, sementara saham teknologi bisa ditinggalkan "
+                "ke sektor defensif.",
+    "us_inflasi": "Dana berpotensi bergeser ke dolar AS dan UST tenor pendek; emas (XAU) cenderung tertekan "
+                  "dalam jangka pendek. Bila inflasi bertahan tinggi, saham energi dan komoditas cenderung "
+                  "lebih tahan.",
+    "us_disinflasi": "Dana berpotensi masuk ke UST tenor panjang, emas (XAU), dan saham teknologi. Bila "
+                     "disinflasi berlanjut, saham growth dan obligasi tenor panjang cenderung diuntungkan "
+                     "lebih lama.",
+    "us_tumbuh": "Dana berpotensi masuk ke saham siklikal (industri, konsumsi, perbankan) dan dolar AS, "
+                 "sementara UST dan emas (XAU) cenderung kurang diminati. Bila momentum berlanjut, saham "
+                 "siklikal berpeluang mengungguli sektor defensif.",
+    "us_melambat": "Dana berpotensi beralih ke UST, emas (XAU), dan saham defensif seperti utilitas dan "
+                   "kesehatan. Bila perlambatan berlanjut, rotasi ke aset aman cenderung bertahan.",
+    "cn_naik": "Dana berpotensi mengalir ke komoditas industri (tembaga, bijih besi, batu bara) dan saham "
+               "Asia berbasis ekspor. Bila pemulihan China berlanjut, saham komoditas dan mata uang Asia "
+               "cenderung ikut diuntungkan.",
+    "cn_turun": "Dana berpotensi keluar dari komoditas industri dan saham Asia ke aset aman seperti UST dan "
+                "emas (XAU). Bila pelemahan berlanjut, ekspektasi stimulus Beijing bisa menahan penurunan "
+                "lebih dalam.",
+    "id_ketat": "Dana berpotensi bergeser dari SBN tenor panjang dan saham konsumsi ke instrumen tenor pendek "
+                "seperti SRBI dan deposito. Bila inflasi bertahan tinggi, saham komoditas dan energi "
+                "cenderung lebih tahan.",
+    "id_longgar": "Dana berpotensi masuk ke SBN tenor panjang serta saham perbankan, properti, dan konsumsi. "
+                  "Bila BI kemudian memangkas bunga, rotasi ke saham sensitif suku bunga cenderung berlanjut.",
+    "id_tumbuh": "Dana asing berpotensi masuk ke IHSG, terutama saham perbankan besar dan konsumsi. Bila "
+                 "momentum berlanjut, saham siklikal domestik cenderung mengungguli sektor defensif.",
+    "id_melambat": "Dana berpotensi beralih ke SBN dan saham defensif seperti barang konsumsi pokok dan "
+                   "telekomunikasi. Bila perlambatan berlanjut, ekspektasi pelonggaran BI dapat menopang SBN "
+                   "lebih lama.",
+    "id_eksternal_naik": "Dana asing berpotensi lebih nyaman masuk ke SBN dan aset rupiah. Bila surplus "
+                         "bertahan, saham eksportir komoditas ikut diuntungkan.",
+    "id_eksternal_turun": "Dana asing berpotensi menahan diri dari aset rupiah, sementara permintaan dolar "
+                          "cenderung naik. Bila berlanjut, emiten berpendapatan dolar cenderung lebih tahan "
+                          "dibanding importir.",
+    "id_konsumsi_naik": "Dana berpotensi masuk ke saham ritel, barang konsumsi, dan otomotif. Bila daya beli "
+                        "terus membaik, saham perbankan dengan kredit konsumer ikut diuntungkan.",
+    "id_konsumsi_turun": "Dana berpotensi keluar dari saham ritel dan konsumsi diskresioner ke barang konsumsi "
+                         "pokok yang lebih defensif. Bila pelemahan berlanjut, ekspektasi pelonggaran BI dapat "
+                         "menopang SBN.",
+    # keputusan suku bunga
+    "rate_us_ketat": "Dana berpotensi masuk ke dolar AS dan UST tenor pendek, sementara emas (XAU) dan saham "
+                     "teknologi rawan tertekan.",
+    "rate_us_longgar": "Dana berpotensi masuk ke emas (XAU), saham teknologi, dan aset negara berkembang. Bila "
+                       "siklus pelonggaran berlanjut, obligasi tenor panjang dan saham small-cap cenderung "
+                       "ikut diuntungkan.",
+    "rate_id_ketat": "Dana berpotensi bergeser ke instrumen tenor pendek seperti SRBI dan deposito, sementara "
+                     "saham perbankan dan properti rawan dilepas.",
+    "rate_jp_ketat": "Dana berpotensi masuk ke yen sebagai aset aman, sementara aset berisiko global rawan "
+                     "dilepas.",
+}
+ROTASI["rate_id_longgar"] = ("Dana berpotensi masuk ke SBN tenor panjang serta saham perbankan, properti, dan "
+                             "konsumsi. Bila siklus pelonggaran berlanjut, saham sensitif suku bunga cenderung "
+                             "terus diuntungkan.")
+ROTASI["rate_cn_longgar"] = ROTASI["cn_naik"]
+ROTASI["rate_cn_ketat"] = ROTASI["cn_turun"]
+
+# profil -> (rotasi bila actual di atas pembanding, rotasi bila di bawah)
+_ROTASI_PROFIL = {}
+for _ids, _pair in (
+        (("us_nfp", "us_adp", "us_jolts", "us_ism_jobs"), ("us_kuat", "us_lemah")),
+        (("us_unemp", "us_claims"), ("us_lemah", "us_kuat")),
+        (("us_ahe", "us_infl_exp", "us_ism_prices", "us_pce", "us_cpi", "us_ppi"), ("us_inflasi", "us_disinflasi")),
+        (("us_gdp", "us_retail", "us_income", "us_ism_svc", "us_ism_mfg", "us_durable"), ("us_tumbuh", "us_melambat")),
+        (("id_inflation",), ("id_ketat", "id_longgar")),
+        (("id_gdp",), ("id_tumbuh", "id_melambat")),
+        (("id_trade", "id_exports"), ("id_eksternal_naik", "id_eksternal_turun")),
+        (("id_retail", "id_confidence"), ("id_konsumsi_naik", "id_konsumsi_turun")),
+        (("cn_exports", "cn_imports", "cn_pmi", "cn_ip", "cn_gdp", "cn_retail"), ("cn_naik", "cn_turun")),
+        (("cn_cpi",), ("cn_naik", "")),
+):
+    for _i in _ids:
+        _ROTASI_PROFIL[_i] = _pair
+
+# subjek kalimat fakta (kalau beda dari nama indikator)
+_SUBJEK = {
+    "us_nfp": [("benchmark", ""), ("private", "Lapangan kerja swasta AS"), ("", "Lapangan kerja AS")],
+}
 
 
 PROFIL = [
@@ -290,12 +377,9 @@ PROFIL = [
            [("benchmark", "revisi tahunan data Non Farm Payrolls"),
             ("private", "Non Farm Payrolls sektor swasta"), ("", "Non Farm Payrolls")],
            "perubahan", True,
-           "NFP dicermati sebagai ukuran utama kekuatan pasar kerja AS, yang memengaruhi belanja konsumen "
-           "dan menjadi pertimbangan utama The Fed dalam menentukan suku bunga.",
+           "NFP adalah ukuran utama kekuatan pasar kerja AS dan acuan The Fed dalam menentukan suku bunga.",
            _h("Penambahan lapangan kerja yang lebih kuat {vs}"),
-           _d("Penambahan lapangan kerja yang lebih lemah {vs}") +
-           " Namun, bila pelemahan berlanjut, kekhawatiran perlambatan ekonomi dapat membatasi penguatan "
-           "saham siklikal.",
+           _d("Penambahan lapangan kerja yang lebih lemah {vs}"),
            _ID_HAWK, _ID_DOVE, modifier=False),
     Profil("us_unemp", "US", (("unemployment rate",),),
            [("u6", "tingkat pengangguran versi luas (U-6)"), ("", "tingkat pengangguran")],
@@ -868,7 +952,7 @@ def _frasa_nilai(ev, prof, title):
         return f"mencatat deflasi {v_abs}"
     if not unit and not ev.get("scale"):
         return f"berada di level {angka(a, _desimal(ev))}"
-    return f"sebesar {v}"
+    return f"tercatat {v}"
 
 
 def _magnitude(ev, hist):
@@ -891,6 +975,17 @@ def _magnitude(ev, hist):
     return ""
 
 
+def _label_lalu(ev, hist, fq):
+    """'di Oktober' / 'di kuartal II' / 'pekan sebelumnya' untuk angka previous."""
+    seri = per_periode(hist)
+    if len(seri) >= 2 and fq in ("bulan", "kuartal"):
+        lalu, kini = periode(seri[-2]), periode(seri[-1])
+        if lalu and lalu != kini:
+            th_lalu, th_kini = lalu.split()[-1], kini.split()[-1]
+            return f"di {lalu.rsplit(' ', 1)[0] if th_lalu == th_kini else lalu}"
+    return f"{fq} sebelumnya" if fq != "periode" else "periode sebelumnya"
+
+
 def _klausa_banding(ev, prof, hist, fq):
     a, d = ev["actual"], _desimal(ev)
     out = []
@@ -898,36 +993,61 @@ def _klausa_banding(ev, prof, hist, fq):
     if _num(f):
         arah = _arah(a, f, d)
         if arah == 0:
-            out.append("sesuai proyeksi pasar")
+            out.append("sesuai proyeksi")
         else:
             posisi = "di atas" if arah > 0 else "di bawah"
-            out.append(f"{_magnitude(ev, hist)}{posisi} proyeksi pasar {nilai(ev, f)}")
+            out.append(f"{_magnitude(ev, hist)}{posisi} proyeksi {nilai(ev, f)}")
     p = ev.get("previous")
     if _num(p):
         arah = _arah(a, p, d)
-        lalu = f"{fq} sebelumnya" if fq != "periode" else "periode sebelumnya"
+        lalu = _label_lalu(ev, hist, fq)
         if arah == 0:
             out.append(f"sama dengan {lalu}")
         elif prof.jenis in ("perubahan", "neraca") and (a < 0 <= p or p < 0 <= a):
-            out.append(f"berbalik dari {nilai(ev, p)} pada {lalu}")
+            out.append(f"berbalik dari {nilai(ev, p, tanda=True)} {lalu}")
         else:
-            out.append(f"{'naik' if arah > 0 else 'turun'} dari {nilai(ev, p)} pada {lalu}")
+            out.append(f"{'naik' if arah > 0 else 'turun'} dari {nilai(ev, p)} {lalu}")
     return " dan ".join(out)
 
 
-def kalimat_apa(ev, prof, hist, fq):
+_SUDAH_BERNEGARA = ("ISM", "NBS", "Michigan", "NFIB", "ADP", "JOLTS", "LSEG", "Fed", "Indonesia", "AS",
+                    "China", "Keyakinan Konsumen", "BI-Rate")
+
+
+def subjek(ev, prof):
     title = (ev.get("title") or "").lower()
-    siapa = perilis(ev)
+    if prof.id in _SUBJEK:
+        sj = _pilih(_SUBJEK[prof.id], title)
+        if sj:
+            return sj
     nama = nama_indikator(ev, prof)
-    per = periode(ev)
-    subjek = f"{nama} {per}".strip()
+    c = ev.get("country") or ""
+    if c in _NEGARA and not any(w in nama for w in _SUDAH_BERNEGARA):
+        neg = _NEGARA[c]
+        base = _pilih(prof.nama, title)
+        if base and nama.startswith(base) and nama != base:
+            nama = f"{base} {neg}{nama[len(base):]}"     # 'Penjualan ritel AS di luar otomotif'
+        else:
+            nama = f"{nama} {neg}"
+    return _kapital(nama)
+
+
+def kalimat_apa(ev, prof, hist, fq):
+    """Poin fakta: tanpa tanggal dan perilis (ada di footer)."""
+    title = (ev.get("title") or "").lower()
     frasa = _frasa_nilai(ev, prof, title)
-    banding = _klausa_banding(ev, prof, hist, fq)
     frasa += status_rilis(title) if prof.modifier or prof.id.startswith("us_michigan") else ""
+    banding = _klausa_banding(ev, prof, hist, fq)
     tail = f", {banding}" if banding else ""
-    if siapa:
-        return f"{siapa} pada {kapan(ev)} melaporkan {subjek} {frasa}{tail}."
-    return _kapital(f"pada {kapan(ev)}, {subjek} dilaporkan {frasa}{tail}.")
+    return f"{subjek(ev, prof)} {frasa}{tail}."
+
+
+def _gabung(frags):
+    frags = [f for f in frags if f]
+    if not frags:
+        return ""
+    s = frags[0] if len(frags) == 1 else ", ".join(frags[:-1]) + ", dan " + frags[-1]
+    return _kapital(s) + "."
 
 
 # ================================================================ tren
@@ -946,11 +1066,11 @@ _INDEKS_HARGA = ("us_cpi", "us_pce", "us_ppi")
 
 def kalimat_tren(ev, hist, prof, fq):
     if prof.id in _INDEKS_HARGA and not (ev.get("unit") or "").strip():
-        return []   # level indeks harga hampir selalu naik: 'tertinggi dalam setahun' tidak bermakna
+        return ""   # level indeks harga hampir selalu naik: 'tertinggi dalam setahun' tidak bermakna
     hist = per_periode(hist)
     vals = [float(e["actual"]) for e in hist if _num(e.get("actual"))]
     if len(vals) < 4:
-        return []
+        return ""
     cur, prior = vals[-1], vals[:-1]
     satuan = fq if fq != "periode" else "periode"
     days = (_parse(hist[-1]["date"]) - _parse(hist[0]["date"])).days
@@ -963,9 +1083,9 @@ def kalimat_tren(ev, hist, prof, fq):
             zona = "ekspansi" if cur >= 50 else "kontraksi"
             j = next((i for i in range(len(prior) - 1, -1, -1) if (prior[i] >= 50) == (cur >= 50)), None)
             if j is None:
-                out.append(f"Ini pertama kalinya indeks masuk zona {zona} dalam {rentang}.")
+                out.append(f"pertama kalinya masuk zona {zona} dalam {rentang}")
             else:
-                out.append(f"Indeks kembali ke zona {zona} untuk pertama kalinya sejak {_label_waktu(hist[j])}.")
+                out.append(f"kembali ke zona {zona} untuk pertama kalinya sejak {_label_waktu(hist[j])}")
 
     predikat = []
     naik = turun = 0
@@ -994,19 +1114,18 @@ def kalimat_tren(ev, hist, prof, fq):
                             f"{'turun' if arah_balik > 0 else 'naik'} {_hitung(sebelumnya)} {satuan} berturut-turut")
 
     if cur > max(prior):
-        predikat.append(f"menjadi yang tertinggi dalam {rentang}")
+        predikat.append(f"tertinggi dalam {rentang}")
     elif cur < min(prior):
-        predikat.append(f"menjadi yang terendah dalam {rentang}")
+        predikat.append(f"terendah dalam {rentang}")
     else:
         j_hi = max((i for i, v in enumerate(prior) if v >= cur), default=None)
         j_lo = max((i for i, v in enumerate(prior) if v <= cur), default=None)
         if j_hi is not None and len(prior) - j_hi >= 4 and cur > prior[-1]:
-            predikat.append(f"menjadi yang tertinggi sejak {_label_waktu(hist[j_hi])}")
+            predikat.append(f"tertinggi sejak {_label_waktu(hist[j_hi])}")
         elif j_lo is not None and len(prior) - j_lo >= 4 and cur < prior[-1]:
-            predikat.append(f"menjadi yang terendah sejak {_label_waktu(hist[j_lo])}")
+            predikat.append(f"terendah sejak {_label_waktu(hist[j_lo])}")
 
-    if predikat:
-        out.append(f"Angka ini {' dan '.join(predikat[:2])}.")
+    out += predikat[:2]
 
     if prof.jenis in ("perubahan", "neraca") and cur < 0:
         year = tahun_periode(hist[-1])
@@ -1014,8 +1133,9 @@ def kalimat_tren(ev, hist, prof, fq):
                   and tahun_periode(e) == year)
         if neg >= 2:
             angka_neg = "defisit" if prof.jenis == "neraca" else "negatif"
-            out.append(f"Ini {URUTAN.get(neg, f'ke-{neg}')} kalinya sepanjang {year} angkanya {angka_neg}.")
-    return out
+            kapan_th = "tahun ini" if year == _parse(ev["date"]).astimezone(WIB).year else f"sepanjang {year}"
+            out.append(f"{URUTAN.get(neg, f'ke-{neg}')} kalinya {kapan_th} angkanya {angka_neg}")
+    return _gabung(out[:2])
 
 
 # ================================================================ suku bunga
@@ -1063,28 +1183,29 @@ _RATE_ID = {   # dampak ke Indonesia untuk keputusan bank sentral asing (ketat, 
 
 
 def _narasi_rate(ev, prof, hist):
+    """Keputusan suku bunga dalam bentuk poin."""
     bank = prof.bank or ev.get("country") or ""
     title = (ev.get("title") or "").lower()
     a, p, f = ev.get("actual"), ev.get("previous"), ev.get("forecast")
     nama = _pilih(prof.nama, title)
-    siapa = {"ID": "Bank Indonesia", "US": "The Fed", "CN": "Bank Sentral China (PBoC)",
-             "EU": "Bank Sentral Eropa (ECB)", "JP": "Bank of Japan"}.get(bank) or perilis(ev) or "Bank sentral"
+    siapa = {"ID": "Bank Indonesia", "US": "The Fed", "CN": "PBoC", "EU": "ECB",
+             "JP": "Bank of Japan"}.get(bank) or perilis(ev) or "Bank sentral"
     unit_pct = (ev.get("unit") or "").strip() == "%"
     aksi = _arah(a, p, 2) if _num(p) else None
     if aksi is None or aksi == 0:
         verb = f"mempertahankan {nama} di {nilai(ev, a)}"
     else:
         bp = f"{angka(abs(a - p) * 100, 0)} bp" if unit_pct else nilai(ev, abs(a - p))
-        verb = f"{'menaikkan' if aksi > 0 else 'menurunkan'} {nama} sebesar {bp} menjadi {nilai(ev, a)}"
+        verb = f"{'menaikkan' if aksi > 0 else 'memangkas'} {nama} {bp} menjadi {nilai(ev, a)}"
     klausa = ""
     if _num(f):
         s = _arah(a, f, 2)
-        klausa = (", sesuai proyeksi pasar" if s == 0 else
+        klausa = (", sesuai proyeksi" if s == 0 else
                   f", {'lebih tinggi' if s > 0 else 'lebih rendah'} dari proyeksi {nilai(ev, f)}")
-    out = [f"{siapa} pada {kapan(ev)} memutuskan {verb}{klausa}."]
+    poin = [f"{siapa} {verb}{klausa}."]
 
     # tren keputusan
-    vals = [e["actual"] for e in hist if _num(e.get("actual"))]
+    vals = [e["actual"] for e in per_periode(hist) if _num(e.get("actual"))]
     if len(vals) >= 3:
         if aksi == 0:
             k = 1
@@ -1094,8 +1215,7 @@ def _narasi_rate(ev, prof, hist):
                 else:
                     break
             if k >= 2:
-                out.append(f"Ini menjadi keputusan menahan suku bunga {URUTAN.get(k, f'ke-{k}')} kalinya "
-                           "secara berturut-turut.")
+                poin.append(f"Keputusan menahan suku bunga {URUTAN.get(k, f'ke-{k}')} kalinya berturut-turut.")
         elif aksi:
             perubahan = [_arah(y, x, 2) for x, y in zip(vals[:-2], vals[1:-1])]
             berturut = 1
@@ -1104,82 +1224,92 @@ def _narasi_rate(ev, prof, hist):
                     berturut += 1
                 else:
                     break
-            kata = "kenaikan" if aksi > 0 else "pemangkasan"
+            kata = "Kenaikan" if aksi > 0 else "Pemangkasan"
             if berturut >= 2:
-                out.append(f"Ini menjadi {kata} {URUTAN.get(berturut, f'ke-{berturut}')} secara berturut-turut.")
+                poin.append(f"{kata} {URUTAN.get(berturut, f'ke-{berturut}')} kalinya berturut-turut.")
             elif aksi not in perubahan:
-                out.append(f"Ini merupakan {kata} pertama dalam {_hitung(len(vals))} keputusan terakhir.")
+                poin.append(f"{kata} pertama dalam {_hitung(len(vals))} keputusan terakhir.")
 
-    out.append(_RATE_KENAPA.get(bank, "Suku bunga acuan menentukan biaya pinjaman dan arah pasar keuangan "
-                                      "negara tersebut."))
+    poin.append(_RATE_KENAPA.get(bank, "Suku bunga acuan menentukan biaya pinjaman dan arah pasar keuangan "
+                                       "negara tersebut."))
 
     # dampak
     s = _arah(a, f, 2) if _num(f) else aksi
     if _num(f) and s != 0:
-        subjek = "Keputusan yang lebih ketat dari perkiraan" if s > 0 else "Keputusan yang lebih longgar dari perkiraan"
+        sj = "Keputusan yang lebih ketat dari perkiraan" if s > 0 else "Keputusan yang lebih longgar dari perkiraan"
     elif aksi:
-        subjek = "Kenaikan suku bunga ini" if aksi > 0 else "Pemangkasan suku bunga ini"
+        sj = "Kenaikan suku bunga ini" if aksi > 0 else "Pemangkasan suku bunga ini"
     else:
-        subjek = ""
-    if s and subjek:
+        sj = ""
+    if s and sj:
         template = (_RATE_KETAT if s > 0 else _RATE_LONGGAR).get(bank)
         if template:
-            out.append(template.replace("{s}", subjek))
+            poin.append(_ringkas(template.replace("{s}", sj)))
+        rot = ROTASI.get(f"rate_{bank.lower()}_{'ketat' if s > 0 else 'longgar'}")
+        if rot:
+            poin.append(rot)
         id_text = _RATE_ID.get(bank, ("", ""))[0 if s > 0 else 1]
         if id_text:
-            out.append(id_text)
-    elif aksi and _num(f):   # perubahan yang sesuai proyeksi
-        out.append("Langkah ini sudah diantisipasi pasar, sehingga dampaknya diperkirakan terbatas dan "
-                   "perhatian beralih ke sinyal arah kebijakan berikutnya.")
-    elif _num(f):
-        out.append("Karena sesuai ekspektasi, reaksi pasar diperkirakan terbatas dan perhatian beralih ke "
-                   "panduan bank sentral mengenai arah suku bunga ke depan.")
+            poin.append(id_text)
+    elif aksi and _num(f):
+        poin.append("Langkah ini sudah diantisipasi pasar, sehingga dampaknya diperkirakan terbatas; perhatian "
+                    "beralih ke sinyal kebijakan berikutnya.")
     else:
-        out.append("Dengan suku bunga yang tidak berubah, reaksi pasar diperkirakan terbatas dan perhatian "
-                   "beralih ke panduan bank sentral mengenai arah suku bunga ke depan.")
-    return " ".join(out)
+        poin.append("Reaksi pasar diperkirakan terbatas; perhatian beralih ke panduan bank sentral soal arah "
+                    "suku bunga ke depan.")
+    return poin
+
+
+def _ringkas(text):
+    return (text.replace("US Treasury", "UST").replace("suku bunga The Fed", "bunga The Fed")
+            .replace("  ", " "))
+
+
+def _dampak(text, ev, vs):
+    """Buang subjek pembuka ('Belanja yang lebih kuat dari perkiraan ...') karena sudah ada di poin fakta."""
+    if "{vs}" in text:
+        head, tail = text.split("{vs}", 1)
+        if len(head) < 80 and "," not in head:
+            text = "Kondisi ini " + tail.strip()
+    return _kapital(_ringkas(_isi(text, ev, vs)))
 
 
 # ================================================================ rakit
 def susun(ev, hist=None):
-    """Narasi lengkap satu rilis. hist = riwayat rilis seri ini (urut waktu, termasuk ev di akhir)."""
+    """Narasi satu rilis dalam poin. hist = riwayat rilis seri ini (urut waktu, termasuk ev di akhir).
+    Urutan poin: fakta -> tren -> kenapa penting -> dampak -> rotasi aset -> Indonesia (bila jelas)."""
     prof = cari_profil(ev)
     hist = [e for e in (hist or []) if _num(e.get("actual"))] or [ev]
     if hist[-1].get("id") != ev.get("id"):
         hist = [e for e in hist if e.get("id") != ev.get("id")] + [ev]
     fq = frekuensi(per_periode(hist))
     banding = baris_banding(ev, prof)
+    hasil = {"poin": [], "teks": "", "banding": banding, "kabar": "neutral", "profil": prof.id}
     if not _num(ev.get("actual")):
-        return {"teks": "", "banding": banding, "kabar": "neutral", "profil": prof.id}
+        return hasil
     if prof.jenis == "rate":
-        teks = _narasi_rate(ev, prof, hist)
-        return {"teks": teks, "banding": banding, "kabar": kabar(ev, prof), "profil": prof.id}
-
-    title = (ev.get("title") or "").lower()
-    out = [kalimat_apa(ev, prof, hist, fq)]
-    out += kalimat_tren(ev, hist, prof, fq)
-    kenapa = _isi(_pilih(prof.kenapa, title), ev)
-    if kenapa:
-        out.append(kenapa)
-
-    base, label, vs = _pembanding(ev)
-    if label == "previous" and fq != "periode":
-        vs = f"dari {fq} sebelumnya"
-    arah = _arah(ev["actual"], base, _desimal(ev))
-    if arah is None:
-        pass
-    elif arah == 0:
-        if label == "forecast":
-            out.append("Karena sesuai proyeksi, dampak rilis ini ke pasar diperkirakan terbatas dan perhatian "
-                       "pasar kemungkinan beralih ke data berikutnya.")
-        else:
-            out.append("Karena tidak berubah dari periode sebelumnya, dampak rilis ini ke pasar diperkirakan "
-                       "terbatas.")
+        poin = _narasi_rate(ev, prof, hist)
     else:
-        dampak = prof.naik if arah > 0 else prof.turun
-        if dampak:
-            out.append(_kapital(_isi(dampak, ev, vs)))
-        id_text = prof.id_naik if arah > 0 else prof.id_turun
-        if id_text and ev.get("country") != "ID":
-            out.append(id_text)
-    return {"teks": " ".join(out), "banding": banding, "kabar": kabar(ev, prof), "profil": prof.id}
+        title = (ev.get("title") or "").lower()
+        poin = [kalimat_apa(ev, prof, hist, fq), kalimat_tren(ev, hist, prof, fq),
+                _isi(_pilih(prof.kenapa, title), ev)]
+        base, label, vs = _pembanding(ev)
+        if label == "previous" and fq != "periode":
+            vs = f"dari {fq} sebelumnya"
+        arah = _arah(ev["actual"], base, _desimal(ev))
+        if arah == 0:
+            poin.append("Karena sesuai proyeksi, dampaknya ke pasar diperkirakan terbatas." if label == "forecast"
+                        else "Karena tidak berubah, dampaknya ke pasar diperkirakan terbatas.")
+        elif arah:
+            dampak = prof.naik if arah > 0 else prof.turun
+            if dampak:
+                poin.append(_dampak(dampak, ev, vs))
+            rot = _ROTASI_PROFIL.get(prof.id, ("", ""))[0 if arah > 0 else 1]
+            if rot:
+                poin.append(ROTASI[rot])
+            id_text = prof.id_naik if arah > 0 else prof.id_turun
+            if id_text and ev.get("country") != "ID":
+                poin.append(id_text)
+    poin = [p for p in poin if p]
+    hasil.update(poin=poin, teks="\n".join(f"- {p}" for p in poin), kabar=kabar(ev, prof))
+    return hasil

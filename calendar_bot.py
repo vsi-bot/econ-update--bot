@@ -555,7 +555,7 @@ def release_embed(ev, events, now):
     n = narasi.susun(ev, series_history(ev, now))
     desc = f"**{n['banding']}**"
     if n["teks"]:
-        desc += f"\n\n{n['teks']}"
+        desc += f"\n{n['teks']}"
     title = f"{FLAGS.get(ev['country'], ev['country'])} {ev['title']}"
     per = narasi.periode(ev)
     if per:
@@ -569,11 +569,13 @@ def release_embed(ev, events, now):
             {"name": "Proyeksi", "value": narasi.nilai(ev, ev.get("forecast")), "inline": True},
             {"name": "Previous", "value": narasi.nilai(ev, ev.get("previous")), "inline": True},
             {"name": "Dampak", "value": level, "inline": True},
-            {"name": "Rilis", "value": _short_wib(parse_dt(ev["date"])), "inline": True},
             {"name": "Next update", "value": nxt, "inline": True},
         ],
-        "footer": {"text": " · ".join(x for x in ["Sumber: TradingView", ev.get("source"),
-                                                     "bukan rekomendasi investasi"] if x)},
+        "footer": {"text": " · ".join(x for x in [
+            f"Rilis {_short_wib(parse_dt(ev['date']))}",
+            f"Sumber: {narasi.sumber_singkat(ev)} via TradingView" if narasi.sumber_singkat(ev)
+            else "Sumber: TradingView",
+            "bukan rekomendasi investasi"] if x)},
     }
     log.info("Narasi %s %s [%s, %s]: %s | %s", ev.get("country"), ev.get("title"), n["profil"],
              n["kabar"], n["banding"], n["teks"])
