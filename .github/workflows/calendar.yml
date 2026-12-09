@@ -71,7 +71,11 @@ jobs:
       LOOP_SLEEP: "60"         # jeda antar-cek di dalam jendela
       RENCANA_SETIAP: "1800"   # susun ulang rencana tiap 30 menit
     steps:
+      # Ambil ujung branch saat job MULAI, bukan commit saat run dipicu: run yang sempat antre
+      # (concurrency) jangan sampai memakai kode dan state lama lalu mengirim ulang rilis.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -88,7 +92,12 @@ jobs:
             git diff --cached --quiet && return 0
             git commit -q -m "calendar: state update"
             for i in 1 2 3 4 5; do
-              git pull -q --rebase --autostash && git push -q && return 0
+              # -X theirs: kalau bentrok di file state, pakai state dari run ini (yang terbaru)
+              if git pull -q --rebase -X theirs --autostash; then
+                git push -q && return 0
+              else
+                git rebase --abort 2>/dev/null || true
+              fi
               sleep $((i * 5))
             done
             echo "::warning::Gagal push state, dicoba lagi di putaran berikutnya"
