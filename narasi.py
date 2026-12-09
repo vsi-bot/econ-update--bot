@@ -773,7 +773,7 @@ _UMUM = {
                            "pelonggaran oleh {bank}.",
                            "Data yang lebih lemah {vs} berisiko menekan konsumsi dan menambah ekspektasi "
                            "pelonggaran oleh {bank}."),
-    "pertumbuhan": Profil("umum_pdb", "*", (), "pertumbuhan ekonomi (PDB)", "pertumbuhan", True,
+    "pertumbuhan": Profil("umum_pdb", "*", (), "ekonomi", "pertumbuhan", True,
                           "PDB menjadi gambaran menyeluruh kondisi ekonomi {negara}.",
                           "Pertumbuhan yang lebih kuat {vs} berpotensi memberi sentimen positif bagi pasar saham "
                           "{negara}.",
@@ -1037,6 +1037,9 @@ def _klausa_banding(ev, prof, hist, fq):
         arah = _arah(a, f, d)
         if arah == 0:
             out.append("sesuai proyeksi")
+        elif prof.jenis == "neraca" and a < 0 and f < 0:
+            ukuran = "lebih kecil" if arah > 0 else "lebih besar"
+            out.append(f"{_magnitude(ev, hist)}{ukuran} dari proyeksi defisit {nilai(ev, abs(f))}")
         else:
             posisi = "di atas" if arah > 0 else "di bawah"
             out.append(f"{_magnitude(ev, hist)}{posisi} proyeksi {nilai(ev, f)}")
@@ -1045,7 +1048,9 @@ def _klausa_banding(ev, prof, hist, fq):
         arah = _arah(a, p, d)
         lalu = _label_lalu(ev, hist, fq)
         if arah == 0:
-            out.append(f"sama dengan {lalu}")
+            out.append(f"sama dengan {lalu[3:] if lalu.startswith('di ') else lalu}")
+        elif prof.jenis == "neraca" and a < 0 and p < 0:
+            out.append(f"{'menyempit' if arah > 0 else 'melebar'} dari defisit {nilai(ev, abs(p))} {lalu}")
         elif prof.jenis in ("perubahan", "neraca") and (a < 0 <= p or p < 0 <= a):
             out.append(f"berbalik dari {nilai(ev, p, tanda=True)} {lalu}")
         else:
@@ -1053,7 +1058,7 @@ def _klausa_banding(ev, prof, hist, fq):
     return " dan ".join(out)
 
 
-_SUDAH_BERNEGARA = ("ISM", "NBS", "Michigan", "NFIB", "ADP", "JOLTS", "LSEG", "Fed", "Indonesia", "AS",
+_SUDAH_BERNEGARA = ("Tokyo", "Ifo", "Tankan", "ISM", "NBS", "Michigan", "NFIB", "ADP", "JOLTS", "LSEG", "Fed", "Indonesia", "AS",
                     "China", "Keyakinan Konsumen", "BI-Rate")
 
 
