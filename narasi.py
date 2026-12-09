@@ -1024,11 +1024,11 @@ def subjek(ev, prof):
     c = ev.get("country") or ""
     if c in _NEGARA and not any(w in nama for w in _SUDAH_BERNEGARA):
         neg = _NEGARA[c]
-        base = _pilih(prof.nama, title)
-        if base and nama.startswith(base) and nama != base:
-            nama = f"{base} {neg}{nama[len(base):]}"     # 'Penjualan ritel AS di luar otomotif'
+        if " di luar " in nama:
+            i = nama.index(" di luar ")
+            nama = f"{nama[:i]} {neg}{nama[i:]}"     # 'Penjualan ritel AS di luar otomotif'
         else:
-            nama = f"{nama} {neg}"
+            nama = f"{nama} {neg}"                   # 'Inflasi inti tahunan Indonesia'
     return _kapital(nama)
 
 
