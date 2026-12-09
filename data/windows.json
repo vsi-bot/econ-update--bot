@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T16:42:51Z",
+ "generated_at": "2026-12-09T16:46:00Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,15 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-09T14:15:00Z",
-   "end": "2026-12-09T16:45:00Z",
-   "start_wib": "Rab, 09 Des 2026 21:15 WIB",
-   "end_wib": "Rab, 09 Des 2026 23:45 WIB",
-   "events": [
-    "CA Interest Rate Wed 21:45 WIB"
-   ]
-  },
   {
    "start": "2026-12-09T18:30:00Z",
    "end": "2026-12-09T21:00:00Z",
