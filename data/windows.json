@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T20:57:25Z",
+ "generated_at": "2026-12-09T21:00:33Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,15 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-09T18:30:00Z",
-   "end": "2026-12-09T21:00:00Z",
-   "start_wib": "Kam, 10 Des 2026 01:30 WIB",
-   "end_wib": "Kam, 10 Des 2026 04:00 WIB",
-   "events": [
-    "US Interest Rate Thu 02:00 WIB"
-   ]
-  },
   {
    "start": "2026-12-09T23:55:00Z",
    "end": "2026-12-10T00:15:00Z",
