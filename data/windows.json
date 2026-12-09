@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T11:11:59Z",
+ "generated_at": "2026-12-09T14:10:34Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -155,6 +155,17 @@
     "GB Inflation Rate YoY Wed 14:00 WIB",
     "ID Interest Rate Decision Wed 14:30 WIB",
     "ID Loan Growth YoY Wed 14:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-16T13:00:00Z",
+   "end": "2026-12-16T15:30:00Z",
+   "start_wib": "Rab, 16 Des 2026 20:00 WIB",
+   "end_wib": "Rab, 16 Des 2026 22:30 WIB",
+   "events": [
+    "US Retail Sales Control Group Wed 20:30 WIB",
+    "US Retail Sales MoM Wed 20:30 WIB",
+    "US Retail Sales YoY Wed 20:30 WIB"
    ]
   }
  ]
