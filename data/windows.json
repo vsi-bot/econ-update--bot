@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T16:46:00Z",
+ "generated_at": "2026-12-09T18:25:34Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -157,6 +157,15 @@
     "US Retail Sales Control Group Wed 20:30 WIB",
     "US Retail Sales MoM Wed 20:30 WIB",
     "US Retail Sales YoY Wed 20:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-16T23:55:00Z",
+   "end": "2026-12-17T00:15:00Z",
+   "start_wib": "Kam, 17 Des 2026 06:55 WIB",
+   "end_wib": "Kam, 17 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
    ]
   }
  ]
