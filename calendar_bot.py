@@ -13,7 +13,7 @@ Yang dilakukan setiap kali jalan (tiap 5 menit via GitHub Actions pada jam rilis
 
 Env vars:
   DISCORD_WEBHOOK_URL  (wajib)  Server Settings -> Integrations -> Webhooks
-  COUNTRIES            (opsional) default ID,US,CN,EU,JP
+  COUNTRIES            (opsional) default ID,US,CN,EU,JP,GB,CA,DE
   MIN_ALERT            (opsional) TINGGI / SEDANG / RENDAH, default SEDANG
   PREVIEW_HOUR_WIB     (opsional) default 7
   DRY_RUN=1            (opsional) print ke layar, tidak kirim ke Discord
@@ -24,6 +24,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -44,7 +45,7 @@ DATA = ROOT / "data"
 STATE_FILE = DATA / "calendar_state.json"
 
 WEBHOOK = os.getenv("DISCORD_WEBHOOK_URL", "")
-COUNTRIES = os.getenv("COUNTRIES", "ID,US,CN,EU,JP")
+COUNTRIES = os.getenv("COUNTRIES", "ID,US,CN,EU,JP,GB,CA,DE")
 MIN_ALERT = os.getenv("MIN_ALERT", "SEDANG").upper()
 PREVIEW_HOUR = int(os.getenv("PREVIEW_HOUR_WIB", "7"))
 DRY_RUN = os.getenv("DRY_RUN") == "1"
@@ -78,7 +79,7 @@ LEVEL_STYLE = {  # emoji, warna embed Discord
     "RENDAH": ("⚪", 0x95A5A6),
 }
 FLAGS = {"ID": "🇮🇩", "US": "🇺🇸", "CN": "🇨🇳", "EU": "🇪🇺", "JP": "🇯🇵",
-         "GB": "🇬🇧", "KR": "🇰🇷", "SG": "🇸🇬", "AU": "🇦🇺", "IN": "🇮🇳"}
+         "GB": "🇬🇧", "CA": "🇨🇦", "DE": "🇩🇪", "FR": "🇫🇷", "IT": "🇮🇹", "KR": "🇰🇷", "SG": "🇸🇬", "AU": "🇦🇺", "IN": "🇮🇳"}
 HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
 BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
@@ -88,6 +89,23 @@ log = logging.getLogger("calbot")
 
 # ---------------------------------------------------------------- kategori dampak
 # Kata kunci dicocokkan ke judul event (huruf kecil). Urutan: yang pertama cocok menang.
+# Judul persis per negara (huruf kecil). Dipakai untuk bank sentral dan data acuan G7 yang judulnya
+# terlalu umum untuk dicocokkan dengan kata kunci (mis. "Interest Rate").
+RULES_PERSIS = {
+    "US": {"interest rate": "TINGGI", "fed interest rate decision": "TINGGI"},
+    "JP": {"interest rate": "TINGGI",                      # keputusan Bank of Japan
+           "inflation rate yoy": "SEDANG", "core inflation rate yoy": "SEDANG", "tokyo core cpi yoy": "SEDANG",
+           "gdp growth rate qoq prel": "SEDANG", "tankan large manufacturers index": "SEDANG",
+           "balance of trade": "SEDANG"},
+    "EU": {"ecb interest rate decision": "TINGGI", "inflation rate yoy flash": "SEDANG",
+           "core inflation rate yoy flash": "SEDANG", "gdp growth rate qoq flash": "SEDANG"},
+    "GB": {"interest rate": "SEDANG", "inflation rate yoy": "SEDANG", "gdp growth rate qoq prel": "SEDANG"},
+    "CA": {"interest rate": "SEDANG", "inflation rate yoy": "SEDANG"},
+    "DE": {"inflation rate yoy prel": "SEDANG", "gdp growth rate qoq flash": "SEDANG", "ifo business climate": "SEDANG"},
+}
+# Negara tambahan (G7) hanya mengirim judul di RULES_PERSIS, bukan fallback importance TradingView.
+HANYA_PERSIS = {"JP", "GB", "CA", "DE", "FR", "IT"}
+
 RULES = {
     "ID": [
         (["interest rate", "rate decision", "bi rate", "7-day reverse repo"], "TINGGI"),
@@ -121,9 +139,11 @@ def classify(ev):
     title = (ev.get("title") or "").lower()
     c = ev.get("country", "")
     tv_imp = ev.get("importance", -1)
-    # Keputusan FOMC di TradingView berjudul polos "Interest Rate" (tanpa kata 'fed'/'fomc')
-    if c == "US" and title.strip() in ("interest rate", "fed interest rate decision"):
-        return "TINGGI", "indikator kunci"
+    persis = RULES_PERSIS.get(c, {}).get(title.strip())
+    if persis:
+        return persis, "indikator kunci"
+    if c in HANYA_PERSIS:
+        return "RENDAH", "di luar daftar acuan"
     for keys, level in RULES.get(c, []) + (RULES["*"] if c not in RULES else []):
         if any(k in title for k in keys):
             return level, "indikator kunci"
@@ -135,6 +155,40 @@ def classify(ev):
     if c == "CN" and tv_imp == 1:
         return "SEDANG", "importance TradingView"
     return "RENDAH", "importance TradingView"
+
+
+# ---------------------------------------------------------------- seri dibekukan
+_TAHAP = re.compile(r"\s+(prel|adv|advance|2nd est|3rd est|final|revised|flash)$", re.I)
+
+
+def judul_dasar(title):
+    """'Core PCE Prices QoQ 2nd Est' -> 'core pce prices qoq' (tanpa akhiran tahap rilis)."""
+    t = (title or "").strip()
+    while True:
+        t2 = _TAHAP.sub("", t)
+        if t2 == t:
+            return t.lower()
+        t = t2
+
+
+def _muat_beku():
+    try:
+        raw = json.loads((ROOT / "config" / "beku.json").read_text(encoding="utf-8")).get("beku", {})
+    except (OSError, ValueError) as e:
+        log.warning("config/beku.json tidak terbaca (%s): tidak ada seri yang dibekukan", e)
+        return set()
+    return {(c, judul_dasar(t)) for c, titles in raw.items() for t in titles}
+
+
+BEKU = None
+
+
+def beku(ev):
+    """True = seri ini dibekukan: tidak dikirim ke Discord, tapi tetap dicatat ke Sheets."""
+    global BEKU
+    if BEKU is None:
+        BEKU = _muat_beku()
+    return (ev.get("country"), judul_dasar(ev.get("title"))) in BEKU
 
 
 # ---------------------------------------------------------------- analisis
@@ -272,12 +326,12 @@ def discord(embeds, content=None, png=None):
 
 
 # ---------------------------------------------------------------- ambil data
-def fetch_events(now, back_days=2, fwd_days=2):
+def fetch_events(now, back_days=2, fwd_days=2, countries=None):
     """Default rentang pendek (±2 hari) supaya tiap run ringan."""
     params = {
         "from": (now - dt.timedelta(days=back_days)).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
         "to": (now + dt.timedelta(days=fwd_days)).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "countries": COUNTRIES,
+        "countries": countries or COUNTRIES,
     }
     r = requests.get(TV_URL, params=params, headers=TV_HEADERS, timeout=30)
     r.raise_for_status()
@@ -404,7 +458,7 @@ def series_history(ev, now, days=420):
         end = now
         for _ in range(14):
             try:
-                batch = fetch_events(end, back_days=45, fwd_days=0)
+                batch = fetch_events(end, back_days=45, fwd_days=0, countries=ev.get("country") or None)
             except Exception as e:
                 log.warning("Riwayat %s gagal diambil: %s", k, e)
                 break
@@ -610,6 +664,7 @@ def _on_daily_slate(ev, today):
 
 
 def daily_preview_embeds(events, now):
+    events = [e for e in events if not beku(e)]
     """Satu pesan: jadwal hari ini. Senin menambah ringkasan TINGGI seminggu di pesan yang sama."""
     today = now.astimezone(WIB).date()
     todays = sorted(
@@ -1073,8 +1128,8 @@ def catchup_send(now):
         if ev.get("actual") is None:
             log.warning("CATCHUP: %s belum punya actual", ev.get("title"))
             continue
-        if LEVEL_RANK[classify(ev)[0]] < min_rank:
-            log.info("CATCHUP: %s di bawah ambang, dilewati", ev.get("title"))
+        if LEVEL_RANK[classify(ev)[0]] < min_rank or beku(ev):
+            log.info("CATCHUP: %s di bawah ambang atau dibekukan, dilewati", ev.get("title"))
             continue
         log.info("CATCHUP: mengirim %s %s (%s)", ev.get("country"), ev.get("title"), ev.get("date"))
         embed = release_embed(ev, evs, now)
@@ -1152,7 +1207,7 @@ def main():
     # 2) pengingat ±30 menit sebelum event TINGGI
     for ev in events:
         t = parse_dt(ev["date"])
-        if (SEND_REMINDER and ev["id"] not in reminded and ev.get("actual") is None
+        if (SEND_REMINDER and ev["id"] not in reminded and ev.get("actual") is None and not beku(ev)
                 and classify(ev)[0] == "TINGGI"
                 and dt.timedelta(0) < t - now <= dt.timedelta(minutes=40)):
             mins = int((t - now).total_seconds() // 60)
@@ -1171,7 +1226,10 @@ def main():
         released = []
     sheet_rows = []
     for ev in released:
-        if LEVEL_RANK[classify(ev)[0]] >= min_rank:
+        if LEVEL_RANK[classify(ev)[0]] >= min_rank and beku(ev):
+            sheet_rows.append(sheet_row(ev))      # dibekukan: tidak ke Discord, tetap ke database
+            log.info("Dibekukan, hanya dicatat ke Sheets: %s %s", ev.get("country"), ev.get("title"))
+        elif LEVEL_RANK[classify(ev)[0]] >= min_rank:
             embed = release_embed(ev, events, now)
             png = make_chart(ev, now)
             if png:
