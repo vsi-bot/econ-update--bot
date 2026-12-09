@@ -148,7 +148,16 @@ def _label_waktu(ev):
 
 
 def frekuensi(hist):
-    """'pekan' / 'bulan' / 'kuartal' / 'periode' dari jarak antar-rilis."""
+    """'pekan' / 'bulan' / 'kuartal' / 'tahun' dari periode data; kalau tidak jelas, dari jarak antar-rilis."""
+    per = periode(hist[-1]) if hist else ""
+    if per.startswith("kuartal"):
+        return "kuartal"
+    if per.startswith("pekan"):
+        return "pekan"
+    if per.startswith("tahun"):
+        return "tahun"
+    if per and per.split()[0] in BULAN:
+        return "bulan"
     if len(hist) < 3:
         return "periode"
     gaps = [(_parse(b["date"]) - _parse(a["date"])).days for a, b in zip(hist, hist[1:])]
@@ -321,10 +330,12 @@ PROFIL = [
     Profil("us_jolts", "US", (("jolts",),),
            [("quits", "jumlah pekerja yang mengundurkan diri (JOLTS)"), ("", "jumlah lowongan kerja (JOLTS)")],
            "jumlah", True,
-           "Data JOLTS menunjukkan besarnya permintaan tenaga kerja dari perusahaan; lowongan yang banyak dapat "
-           "menjaga tekanan kenaikan upah.",
-           _h("Permintaan tenaga kerja yang lebih kuat {vs}"),
-           _d("Permintaan tenaga kerja yang lebih lemah {vs}"), modifier=False),
+           [("quits", "Jumlah pekerja yang mengundurkan diri mencerminkan keyakinan pekerja untuk mendapat "
+                      "pekerjaan baru; angka yang tinggi biasanya ikut mendorong kenaikan upah."),
+            ("", "Data JOLTS menunjukkan besarnya permintaan tenaga kerja dari perusahaan; lowongan yang banyak "
+                 "dapat menjaga tekanan kenaikan upah.")],
+           _h("Pasar kerja yang lebih ketat {vs}"),
+           _d("Pasar kerja yang lebih longgar {vs}"), modifier=False),
     Profil("us_ahe", "US", (("average hourly earnings",),), "upah rata-rata per jam", "pertumbuhan", True,
            "Pertumbuhan upah dicermati karena memengaruhi daya beli rumah tangga sekaligus menjadi sumber "
            "tekanan inflasi di sektor jasa.",
@@ -356,8 +367,10 @@ PROFIL = [
            _d("Inflasi PCE yang lebih rendah {vs}"),
            _ID_HAWK, _ID_DOVE),
     Profil("us_cpi", "US", (("inflation rate",), ("cpi",), ("consumer prices",)),
-           [("cleveland", "CPI versi The Fed Cleveland"), ("cpi-w", "CPI pekerja perkotaan (CPI-W)"),
-            ("core consumer prices", "indeks harga konsumen inti"), ("", "inflasi konsumen (CPI)")],
+           [("cleveland", "CPI versi The Fed Cleveland"), ("cpi-w", "indeks CPI pekerja perkotaan (CPI-W)"),
+            ("seasonally adjusted", "indeks harga konsumen (CPI) disesuaikan musiman"),
+            ("core consumer prices", "indeks harga konsumen inti"), ("inflation rate", "inflasi konsumen (CPI)"),
+            ("", "indeks harga konsumen (CPI)")],
            "tingkat", False,
            [("core", "Inflasi inti, yang tidak memasukkan harga pangan dan energi yang bergejolak, dianggap "
                      "The Fed lebih mencerminkan tren harga yang sebenarnya."),
@@ -366,7 +379,9 @@ PROFIL = [
            _h("Inflasi yang lebih tinggi {vs}"),
            _d("Inflasi yang lebih rendah {vs}"),
            _ID_HAWK, _ID_DOVE, larang=("expectation",)),
-    Profil("us_ppi", "US", (("ppi",),), "inflasi tingkat produsen (PPI)", "tingkat", False,
+    Profil("us_ppi", "US", (("ppi",),),
+           [("machinery", "indeks harga produsen sektor mesin manufaktur"), ("mom", "inflasi tingkat produsen (PPI)"),
+            ("yoy", "inflasi tingkat produsen (PPI)"), ("", "indeks harga produsen (PPI)")], "tingkat", False,
            "Inflasi di tingkat produsen dapat menjadi indikator awal tekanan harga yang kemudian diteruskan "
            "ke konsumen.",
            "Harga produsen yang lebih tinggi {vs} berpotensi menambah kekhawatiran inflasi ke depan, sehingga "
@@ -483,7 +498,7 @@ PROFIL = [
            "Pertumbuhan yang lebih kuat {vs} berpotensi memperbaiki prospek laba emiten dan mendukung IHSG, "
            "terutama sektor perbankan dan konsumsi, serta menjaga minat investor asing terhadap aset rupiah.",
            "Pertumbuhan yang lebih lemah {vs} berisiko menekan proyeksi laba emiten dan IHSG, sekaligus "
-           "menambah dorongan bagi BI dan pemerintah untuk memberi stimulus."),
+           "menambah dorongan bagi BI dan pemerintah untuk memberi stimulus.", larang=("current account",)),
     Profil("id_trade", "ID", (("balance of trade",), ("trade balance",)), "neraca perdagangan", "neraca", True,
            "Neraca perdagangan menentukan pasokan valas dari ekspor, yang menjadi salah satu penopang utama "
            "nilai tukar rupiah.",
@@ -528,7 +543,7 @@ PROFIL = [
            "dan ritel.",
            "Keyakinan yang lebih rendah {vs} berisiko menandakan rumah tangga mulai menahan belanja, yang dapat "
            "membebani saham sektor konsumsi.", modifier=False),
-    Profil("id_loans", "ID", (("loan growth",),), "pertumbuhan kredit perbankan", "pertumbuhan", True,
+    Profil("id_loans", "ID", (("loan growth",),), "kredit perbankan", "pertumbuhan", True,
            "Pertumbuhan kredit menunjukkan seberapa aktif perbankan menyalurkan pembiayaan ke dunia usaha dan "
            "rumah tangga.",
            "Kredit yang tumbuh lebih cepat {vs} berpotensi mendukung prospek pendapatan bunga dan saham sektor "
@@ -916,7 +931,23 @@ def kalimat_apa(ev, prof, hist, fq):
 
 
 # ================================================================ tren
+def per_periode(hist):
+    """Satu rilis per periode data (rilis terakhir menang): perkiraan awal, estimasi kedua, dan final
+    untuk kuartal yang sama dihitung sebagai satu titik."""
+    out = {}
+    for e in hist:
+        key = periode(e) or e["date"][:10]
+        out[key] = e
+    return sorted(out.values(), key=lambda e: e["date"])
+
+
+_INDEKS_HARGA = ("us_cpi", "us_pce", "us_ppi")
+
+
 def kalimat_tren(ev, hist, prof, fq):
+    if prof.id in _INDEKS_HARGA and not (ev.get("unit") or "").strip():
+        return []   # level indeks harga hampir selalu naik: 'tertinggi dalam setahun' tidak bermakna
+    hist = per_periode(hist)
     vals = [float(e["actual"]) for e in hist if _num(e.get("actual"))]
     if len(vals) < 4:
         return []
@@ -1100,9 +1131,12 @@ def _narasi_rate(ev, prof, hist):
     elif aksi and _num(f):   # perubahan yang sesuai proyeksi
         out.append("Langkah ini sudah diantisipasi pasar, sehingga dampaknya diperkirakan terbatas dan "
                    "perhatian beralih ke sinyal arah kebijakan berikutnya.")
-    else:
+    elif _num(f):
         out.append("Karena sesuai ekspektasi, reaksi pasar diperkirakan terbatas dan perhatian beralih ke "
                    "panduan bank sentral mengenai arah suku bunga ke depan.")
+    else:
+        out.append("Dengan suku bunga yang tidak berubah, reaksi pasar diperkirakan terbatas dan perhatian "
+                   "beralih ke panduan bank sentral mengenai arah suku bunga ke depan.")
     return " ".join(out)
 
 
@@ -1113,7 +1147,7 @@ def susun(ev, hist=None):
     hist = [e for e in (hist or []) if _num(e.get("actual"))] or [ev]
     if hist[-1].get("id") != ev.get("id"):
         hist = [e for e in hist if e.get("id") != ev.get("id")] + [ev]
-    fq = frekuensi(hist)
+    fq = frekuensi(per_periode(hist))
     banding = baris_banding(ev, prof)
     if not _num(ev.get("actual")):
         return {"teks": "", "banding": banding, "kabar": "neutral", "profil": prof.id}
