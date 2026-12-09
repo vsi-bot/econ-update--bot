@@ -6,14 +6,13 @@ Yang dilakukan setiap kali jalan (tiap 5 menit via GitHub Actions pada jam rilis
   1. Ambil kalender ekonomi TradingView (3 hari ke belakang s/d 100 hari ke depan).
   2. Kategorikan dampak ke market & ekonomi Indonesia: TINGGI / SEDANG / RENDAH.
   3. Jadwal harian dikirim pukul 07:00 WIB (SEND_PREVIEW). Pengingat pra-rilis tetap mati.
-  4. Begitu angka actual keluar: kirim Actual vs Forecast (konsensus) vs Previous,
-     bacaan sinyal makro (Indonesia, AS, global; pendek dan panjang),
+  4. Begitu angka actual keluar: kirim satu embed per rilis berisi baris perbandingan
+     (vs proyeksi dan vs previous), narasi per indikator (narasi.py, 5W+1H, tanpa AI),
+     garis warna hijau/merah sesuai baik/buruknya bagi ekonomi, grafik 12 bulan,
      dan jadwal rilis berikutnya.
 
 Env vars:
   DISCORD_WEBHOOK_URL  (wajib)  Server Settings -> Integrations -> Webhooks
-  ANTHROPIC_API_KEY    (opsional) kalau diisi, analisis ditulis Claude; kalau kosong pakai aturan
-  CLAUDE_MODEL         (opsional) default claude-haiku-5-5 (paling murah)
   COUNTRIES            (opsional) default ID,US,CN,EU,JP
   MIN_ALERT            (opsional) TINGGI / SEDANG / RENDAH, default SEDANG
   PREVIEW_HOUR_WIB     (opsional) default 7
@@ -31,6 +30,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import narasi
+
 # Warna tema (merah ala sekuritas). Ganti hex di sini kalau punya kode warna resmi brand.
 BRAND_RED = "#C8102E"     # garis Actual, aksen utama
 BRAND_DARK = "#3A3A3A"    # garis Forecast, teks
@@ -43,8 +44,6 @@ DATA = ROOT / "data"
 STATE_FILE = DATA / "calendar_state.json"
 
 WEBHOOK = os.getenv("DISCORD_WEBHOOK_URL", "")
-ANTHROPIC_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-haiku-5-5")
 COUNTRIES = os.getenv("COUNTRIES", "ID,US,CN,EU,JP")
 MIN_ALERT = os.getenv("MIN_ALERT", "SEDANG").upper()
 PREVIEW_HOUR = int(os.getenv("PREVIEW_HOUR_WIB", "7"))
@@ -168,723 +167,11 @@ def surprise(ev):
     return (1 if diff > 0 else -1), diff, label
 
 
-# Naik pada jenis ini = kabar baik bagi ekonomi indikator itu. None = tidak ada arah baik/buruk.
-_HIGHER_IS_GOOD = {
-    "jobs": True,
-    "growth": True,
-    "unemployment": False,
-    "inflation": False,
-    "rate": False,
-}
+# Warna garis embed dan grafik: hijau = kabar baik bagi ekonomi indikator itu, merah = buruk.
 MOVE_GOOD = "#14804A"
 MOVE_BAD = "#C8102E"
 MOVE_NEUTRAL = "#5C6770"
-
-
-def _news(typ, direction):
-    """good, bad, atau neutral. Arah panah tidak sama dengan warna."""
-    if direction == 0:
-        return "neutral"
-    higher = _HIGHER_IS_GOOD.get(typ)
-    if higher is None:
-        return "neutral"
-    rose = direction > 0
-    return "good" if (rose if higher else not rose) else "bad"
-
-
-def _format_delta(ev, diff):
-    """Selisih dalam satuan seri: K/nominal, persen, atau basis poin untuk suku bunga."""
-    scale = ev.get("scale") or ""
-    unit = (ev.get("unit") or "").strip()
-    typ = indicator_type(ev.get("title") or "")
-    low = unit.lower()
-    if typ == "rate" and unit == "%":
-        return f"{diff * 100:+,.2f} bp"
-    if low in ("bp", "bps", "basis point", "basis points"):
-        return f"{diff:+,.2f} bp"
-    num = f"{diff:+,.2f}{scale}"
-    if unit == "%":
-        # Selisih dua angka persen = poin persen, bukan persen perubahan relatif.
-        return num + " poin"
-    if unit:
-        return f"{num} {unit}"
-    return num
-
-
-def move_badge(ev):
-    """Panah mengikuti naik/turunnya angka. Warna mengikuti baik/buruknya bagi indikator.
-    Teks memakai satuan seri, bukan persen perubahan relatif. None kalau tidak ada pembanding."""
-    direction, diff, _label = surprise(ev)
-    actual = ev.get("actual")
-    base = ev.get("forecast") if ev.get("forecast") is not None else ev.get("previous")
-    if diff is None or actual is None or base is None:
-        return None
-    typ = indicator_type(ev.get("title") or "")
-    news = _news(typ, direction)
-    color = {"good": MOVE_GOOD, "bad": MOVE_BAD, "neutral": MOVE_NEUTRAL}[news]
-    if direction == 0 or abs(diff) < 1e-9:
-        text = _format_delta(ev, 0.0)
-        if text.startswith("+"):
-            text = text[1:]
-        return {"flat": True, "up": False, "text": text, "color": MOVE_NEUTRAL, "news": "neutral"}
-    arrow = "▲" if direction > 0 else "▼"
-    return {
-        "flat": False,
-        "up": direction > 0,
-        "text": f"{arrow} {_format_delta(ev, diff)}",
-        "color": color,
-        "news": news,
-    }
-
-
-def _with_move(text, ev):
-    """Sisipkan panah dan perubahan di awal narasi. Grafik tidak menggambar teks ini."""
-    badge = move_badge(ev)
-    if not badge:
-        return text, None
-    return f"{badge['text']}. {text}", badge
-
-
-# ---------------------------------------------------------------- bacaan makro
-# Rilis dibaca dalam bahasa sehari-hari, lalu dipetakan ke tiga pasar
-# (Indonesia, AS, global) dan dua horizon (hari ini, beberapa bulan ke depan).
-MARKET_KEYS = ("id_pendek", "id_panjang", "us_pendek", "us_panjang",
-               "global_pendek", "global_panjang")
-
-
-def _clip(text, limit):
-    text = " ".join((text or "").split())
-    if len(text) <= limit:
-        return text
-    cut = text[:limit - 1].rsplit(" ", 1)[0]
-    return (cut or text[:limit - 1]).rstrip(".,;:") + "…"
-
-
-def _origin(country):
-    return country if country in ("US", "ID", "CN", "JP", "EU") else "OTHER"
-
-
-def _place(country):
-    return {
-        "ID": "Indonesia", "US": "AS", "CN": "China", "EU": "eurozone", "JP": "Jepang",
-        "GB": "Inggris", "KR": "Korea", "AU": "Australia", "SG": "Singapura", "IN": "India",
-    }.get(country or "", country or "negara ini")
-
-
-def _actor(country):
-    return {
-        "ID": "BI", "US": "The Fed", "CN": "PBoC", "EU": "ECB", "JP": "BoJ",
-        "GB": "BoE", "KR": "BoK", "AU": "RBA", "IN": "RBI",
-    }.get(country or "", "bank sentralnya")
-
-
-def _family(typ):
-    return {
-        "rate": "rate", "inflation": "prices", "unemployment": "labor", "jobs": "labor",
-        "growth": "growth", "activity": "activity", "trade": "trade",
-        "reserves": "reserves", "guidance": "guidance",
-    }.get(typ, "activity")
-
-
-def _heat(typ, direction):
-    """hot = ekonomi atau kebijakan lebih kuat. Pengangguran dibalik: naik berarti lebih lemah."""
-    if typ == "unemployment":
-        return "cold" if direction > 0 else "hot"
-    return "hot" if direction > 0 else "cold"
-
-
-def _facts(ev):
-    title = ev.get("title") or "Rilis"
-    typ = indicator_type(title)
-    direction, diff, base = surprise(ev)
-    if diff is None:
-        kind, paren = "unknown", "tanpa perkiraan maupun previous"
-    elif direction == 0:
-        kind, paren = "inline", f"sesuai {base}"
-    else:
-        kind, paren = _heat(typ, direction), f"{diff:+.4g} vs {base}"
-    country = ev.get("country") or ""
-    vs = "perkiraan" if base == "forecast" else "rilis sebelumnya"
-    return {
-        "title": title, "actual": fmt_val(ev, "actual"), "paren": paren, "typ": typ, "vs": vs,
-        "kind": kind, "origin": _origin(country), "place": _place(country),
-        "actor": _actor(country), "family": _family(typ),
-    }
-
-
-def _compact_title(title):
-    return "".join((title or "").lower().replace("-", " ").split())
-
-
-def _note(title):
-    """Satu kalimat tambahan, hanya kalau judulnya mudah salah baca."""
-    t = (title or "").lower()
-    if any(k in t for k in ("hourly", "wage", "earnings")):
-        return "Ini upah pekerja, bukan harga barang di toko."
-    if "ppi" in t or "producer price" in t:
-        return "Ini harga di pabrik. Harga di toko sering menyusul."
-    if "core" in t or "inti" in t:
-        return "Angka ini tidak menghitung pangan dan bensin, yang sering naik turun sendiri."
-    if "adp" in t:
-        return "Ini hitungan perusahaan swasta, belum angka resmi pemerintah."
-    if "jobless" in t or "claims" in t:
-        return "Ini data mingguan, bukan tingkat pengangguran sebulan."
-    if any(k in t for k in ("nonfarm", "non-farm", "non farm", "payroll")):
-        return "Ini jumlah orang yang memperoleh pekerjaan baru, bukan tingkat pengangguran."
-    if "minutes" in t or "notulen" in t:
-        return "Ini catatan rapat, bukan angka ekonomi yang baru."
-    if "qoq" in t and "yoy" not in t:
-        return "Ini perubahan satu kuartal, bukan setahun penuh."
-    return ""
-
-
-def _dir_phrase(f):
-    """Arah kejutan dalam kata sehari-hari, tanpa istilah analis."""
-    t = f["title"].lower()
-    kind, family = f["kind"], f["family"]
-    vs = f["vs"]
-    if kind == "unknown":
-        return "Belum ada perkiraan untuk dibandingkan"
-    if kind == "inline":
-        return f"Angkanya sama dengan {vs}"
-    up = kind == "hot"
-    if family == "rate":
-        return f"Suku bunga kebijakan lebih tinggi daripada {vs}" if up else f"Suku bunga kebijakan lebih rendah daripada {vs}"
-    if family == "prices":
-        if any(k in t for k in ("hourly", "wage", "earnings")):
-            return f"Upah naik lebih cepat daripada {vs}" if up else f"Upah naik lebih lambat daripada {vs}"
-        return f"Harga konsumen naik lebih cepat daripada {vs}" if up else f"Harga konsumen naik lebih lambat daripada {vs}"
-    if family == "labor":
-        if "unemployment" in t:
-            return (f"Tingkat pengangguran lebih rendah daripada {vs}" if up else
-                    f"Tingkat pengangguran lebih tinggi daripada {vs}")
-        if "jobless" in t or "claims" in t:
-            return (f"Klaim pengangguran lebih sedikit daripada {vs}" if up else
-                    f"Klaim pengangguran lebih banyak daripada {vs}")
-        if any(k in t for k in ("payroll", "nonfarm", "non-farm", "non farm", "employment change", "adp")):
-            return (f"Perusahaan menambah tenaga kerja lebih banyak daripada {vs}" if up else
-                    f"Perusahaan menambah tenaga kerja lebih sedikit daripada {vs}")
-        return (f"Tingkat pengangguran lebih rendah daripada {vs}" if up else
-                f"Tingkat pengangguran lebih tinggi daripada {vs}")
-    if family == "growth":
-        return (f"Perekonomian tumbuh lebih cepat daripada {vs}" if up else
-                f"Perekonomian tumbuh lebih lambat daripada {vs}")
-    if family == "activity":
-        return (f"Survei bulan ini lebih kuat dari {vs}" if up else
-                f"Survei bulan ini lebih lemah dari {vs}")
-    if family == "trade":
-        return (f"Ekspor lebih unggul dari {vs}" if up else
-                f"Ekspor kalah dari impor lebih besar dari {vs}")
-    if family == "reserves":
-        return "Cadangan dolar bertambah" if up else "Cadangan dolar berkurang"
-    if family == "guidance":
-        return ("Bank sentral terdengar lebih condong menahan bunga tinggi" if up else
-                "Bank sentral terdengar lebih condong menurunkan bunga")
-    return f"Lebih kuat dari {vs}" if up else f"Lebih lemah dari {vs}"
-
-
-def _everyday(f):
-    phrase = _dir_phrase(f)
-    place = f["place"]
-    if f["kind"] in ("unknown", "inline"):
-        return f"{phrase}."
-    if f["family"] == "activity":
-        return f"{phrase}. Ini gambaran satu bulan di {place}, bukan ukuran ekonomi setahun."
-    if f["family"] == "labor" and any(k in f["title"].lower() for k in ("payroll", "nonfarm", "non-farm", "non farm")):
-        return f"{phrase}."
-    if f["family"] == "rate":
-        return f"{phrase}."
-    return f"{phrase}."
-
-
-def _meaning(f):
-    """Satu kalimat arti dalam bentuk proyeksi, tanpa menyebut pasar. Horizon menguraikan salurannya."""
-    if f["kind"] in ("unknown", "inline"):
-        return ""
-    up = f["kind"] == "hot"
-    typ, vs = f["typ"], f["vs"]
-    if typ == "unemployment":
-        return ("Kondisi ini berpotensi mengurangi alasan bank sentral untuk menurunkan bunga." if up else
-                "Kondisi ini dapat menambah alasan bank sentral mempertimbangkan bunga yang lebih rendah.")
-    if typ == "jobs":
-        return ("Permintaan tenaga kerja yang masih kuat berpotensi membuat pemangkasan bunga kurang mendesak." if up else
-                "Permintaan tenaga kerja yang lebih lemah dapat membuat pemangkasan bunga lebih mudah dipertimbangkan.")
-    if typ == "inflation":
-        return ("Laju harga yang lebih tinggi berpotensi mempersulit pemangkasan bunga." if up else
-                "Laju harga yang lebih rendah berpotensi membuka ruang bagi bunga yang lebih rendah.")
-    if typ == "rate":
-        return (f"Suku bunga yang lebih tinggi dari {vs} berpotensi menaikkan biaya dana." if up else
-                f"Suku bunga yang lebih rendah dari {vs} berpotensi meringankan biaya dana.")
-    if typ == "growth":
-        return ("Kegiatan ekonomi yang lebih besar berpotensi memperbaiki prospek laba perusahaan." if up else
-                "Kegiatan ekonomi yang lebih kecil berisiko menekan prospek laba perusahaan.")
-    return ""
-
-
-def rule_analysis(ev):
-    """Fakta sekali, plus arti singkat. Enam horizon menguraikan saluran pasarnya."""
-    f = _facts(ev)
-    parts = [_everyday(f), f"{f['title']} {f['place']} {f['actual']} ({f['paren']})."]
-    meaning = _meaning(f)
-    if meaning:
-        parts.append(meaning)
-    note = _note(f["title"])
-    if note:
-        parts.append(note)
-    return _clip(" ".join(parts), 700)
-
-
-def _pack(id_pendek, id_panjang, us_pendek, us_panjang, global_pendek, global_panjang):
-    return {
-        "id_pendek": id_pendek, "id_panjang": id_panjang, "us_pendek": us_pendek,
-        "us_panjang": us_panjang, "global_pendek": global_pendek, "global_panjang": global_panjang,
-    }
-
-
-def _quiet():
-    """Angka sesuai perkiraan: dampak ditulis sebagai proyeksi yang tenang, bukan kepastian."""
-    return _pack(
-        "Rilis yang sesuai perkiraan cenderung tidak menggeser rupiah, harga SBN (surat utang negara), maupun IHSG (saham Indonesia), karena angkanya kemungkinan sudah diperhitungkan pasar.",
-        "Arah suku bunga BI diperkirakan tetap mengikuti panduan yang sudah ada. Pasar kemungkinan menunggu data berikutnya untuk arah baru.",
-        "Imbal hasil surat utang dan saham Amerika Serikat diperkirakan tidak banyak bergerak, karena rilis ini tidak menambah informasi baru bagi The Fed.",
-        "Jalur bunga The Fed kemungkinan tetap ditentukan oleh data inflasi dan tenaga kerja berikutnya.",
-        "Dolar dan selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung stabil tanpa adanya kejutan.",
-        "Arus perdagangan dan biaya dana global diperkirakan tetap pada jalurnya sampai muncul kejutan pada bunga atau pertumbuhan.",
-    )
-
-
-def _no_compare():
-    """Tidak ada forecast maupun previous: arah dampak tidak bisa diperkirakan."""
-    text = "Belum ada forecast maupun previous sebagai pembanding, sehingga arah dampaknya belum dapat diperkirakan."
-    return _pack(text, "Arah ke depan baru dapat dinilai setelah ada rilis pembanding berikutnya.",
-                 text, "Arah ke depan baru dapat dinilai setelah ada rilis pembanding berikutnya.",
-                 text, "Arah ke depan baru dapat dinilai setelah ada rilis pembanding berikutnya.")
-
-
-def _limited(place, keep=None):
-    """Horizon yang tidak terkena langsung: satu-dua kalimat singkat bahwa dampaknya terbatas."""
-    lines = _pack(
-        f"Dampak langsung ke rupiah, harga SBN (surat utang negara), dan IHSG (saham Indonesia) diperkirakan terbatas, karena rilis di {place} bukan acuan utama pasar domestik.",
-        "Arah suku bunga BI kemungkinan tetap lebih dipengaruhi The Fed dan data dalam negeri.",
-        f"Dampak langsung ke imbal hasil surat utang dan saham Amerika Serikat diperkirakan terbatas, karena data {place} bukan acuan utama The Fed.",
-        "Jalur bunga The Fed kemungkinan tetap ditentukan oleh data inflasi dan tenaga kerja Amerika Serikat.",
-        "Dolar dan selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung tidak banyak bergerak karena rilis ini.",
-        "Pengaruhnya ke arus perdagangan global kemungkinan kecil, kecuali arah yang sama berlanjut beberapa bulan.",
-    )
-    if keep:
-        lines.update(keep)
-    return lines
-
-
-def _us_policy(r, hawk):
-    """Data AS yang menggeser ekspektasi bunga The Fed. r = alasan, mis. 'laju harga konsumen yang lebih cepat'."""
-    if hawk:
-        return _pack(
-            f"Rupiah berpotensi tertekan karena {r} dapat membuat pasar menunda harapan pemangkasan bunga The Fed. Harga SBN (surat utang negara) dan IHSG (saham Indonesia) cenderung melemah jika dana asing beralih ke aset dolar.",
-            "Jika arah ini berlanjut beberapa bulan, BI diperkirakan lebih berhati-hati menurunkan suku bunga demi menjaga rupiah. Tekanan pada SBN dan IHSG kemungkinan baru mereda setelah dolar melunak.",
-            f"Imbal hasil surat utang jangka pendek Amerika Serikat berpotensi naik karena {r} mengurangi alasan The Fed memangkas bunga. Saham yang sensitif terhadap biaya pinjaman berisiko tertekan.",
-            "The Fed diproyeksikan menahan bunga lebih lama bila data berikutnya menunjukkan arah serupa. Satu rilis saja belum cukup untuk mengubah jalur kebijakan.",
-            "Dolar berpotensi menguat terhadap euro dan yen, sementara selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung menurun. Arus perdagangan barang kemungkinan tidak langsung berubah.",
-            "Biaya pinjaman dalam dolar diperkirakan tetap mahal selama ekspektasi bunga Amerika Serikat tinggi. Selera risiko global kemungkinan baru pulih setelah muncul tanda pelonggaran.",
-        )
-    return _pack(
-        f"Rupiah berpeluang menguat karena {r} dapat membuka harapan pemangkasan bunga The Fed. Harga SBN (surat utang negara) dan IHSG (saham Indonesia) cenderung terdorong jika dana asing kembali ke aset rupiah.",
-        "Jika arah ini bertahan, BI berpotensi mendapat ruang lebih untuk melonggarkan suku bunga tanpa menekan rupiah. Ruang itu dapat menyempit kembali bila data Amerika Serikat berbalik menguat.",
-        f"Imbal hasil surat utang jangka pendek Amerika Serikat berpotensi turun karena {r} menambah alasan The Fed melonggarkan bunga. Saham yang sensitif terhadap biaya pinjaman berpeluang menguat.",
-        "Pasar kemungkinan mulai memperhitungkan pemangkasan bunga The Fed bila data berikutnya searah. Keputusan tetap bergantung pada rapat, bukan satu rilis.",
-        "Dolar berpotensi melemah terhadap euro dan yen, sementara selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung membaik. Arus perdagangan barang kemungkinan tidak langsung berubah.",
-        "Biaya pinjaman global diperkirakan lebih ringan bila ekspektasi bunga Amerika Serikat terus turun. Arah ini dapat berbalik jika data inflasi kembali memanas.",
-    )
-
-
-_US_REASON = {
-    ("jobs", True): "penambahan tenaga kerja yang lebih kuat",
-    ("jobs", False): "penambahan tenaga kerja yang lebih lemah",
-    ("unemployment", True): "tingkat pengangguran yang lebih rendah",
-    ("unemployment", False): "tingkat pengangguran yang lebih tinggi",
-    ("inflation", True): "laju harga yang lebih cepat",
-    ("inflation", False): "laju harga yang lebih lambat",
-    ("guidance", True): "nada bank sentral yang lebih ketat",
-    ("guidance", False): "nada bank sentral yang lebih lunak",
-    ("growth", True): "pertumbuhan ekonomi yang lebih cepat",
-    ("growth", False): "pertumbuhan ekonomi yang lebih lambat",
-    ("activity", True): "survei kegiatan yang lebih kuat",
-    ("activity", False): "survei kegiatan yang lebih lemah",
-}
-
-
-def _us_rates(up, vs):
-    """Keputusan suku bunga AS. Keputusannya fakta, dampak pasarnya proyeksi."""
-    if up:
-        return _pack(
-            f"Suku bunga The Fed yang lebih tinggi dari {vs} berpotensi melebarkan selisih bunga terhadap Indonesia, sehingga rupiah berisiko tertekan. Harga SBN (surat utang negara) dan IHSG (saham Indonesia) cenderung melemah bila dana asing beralih ke dolar.",
-            "BI diperkirakan menahan suku bunga lebih lama agar selisih bunga tidak menekan rupiah. Pemulihan SBN dan IHSG kemungkinan menunggu sinyal pelonggaran dari The Fed.",
-            "Imbal hasil surat utang jangka pendek Amerika Serikat berpotensi naik mengikuti keputusan ini. Saham yang bergantung pada pinjaman murah berisiko tertekan karena biaya dana lebih mahal.",
-            "Biaya utang perusahaan Amerika Serikat diperkirakan tetap tinggi sampai The Fed memberi sinyal pelonggaran. Arah berikutnya kemungkinan ditentukan oleh rapat selanjutnya.",
-            "Dolar berpotensi menguat terhadap euro dan yen, sementara selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung menurun.",
-            "Pinjaman dalam dolar diperkirakan tetap mahal selama selisih bunga lebar. Selera risiko global kemungkinan baru pulih setelah ada isyarat pemangkasan.",
-        )
-    return _pack(
-        f"Suku bunga The Fed yang lebih rendah dari {vs} berpotensi mempersempit selisih bunga terhadap Indonesia, sehingga rupiah berpeluang menguat. Harga SBN (surat utang negara) dan IHSG (saham Indonesia) cenderung terdorong oleh biaya dana yang lebih ringan.",
-        "BI berpotensi mendapat ruang melonggarkan suku bunga tanpa menekan rupiah. Ruang itu dapat menyempit bila The Fed kembali menahan pelonggaran.",
-        "Imbal hasil surat utang jangka pendek Amerika Serikat berpotensi turun mengikuti keputusan ini. Saham yang sensitif terhadap biaya pinjaman berpeluang menguat.",
-        "Biaya utang perusahaan diperkirakan lebih ringan selama jalur pelonggaran berlanjut. Arah ini dapat terhenti jika inflasi atau pasar kerja kembali menguat.",
-        "Dolar berpotensi melemah terhadap euro dan yen, sementara selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung membaik.",
-        "Pinjaman di luar Amerika Serikat diperkirakan lebih murah bila dolar terus melunak. Arah ini dapat berbalik jika selisih bunga kembali melebar.",
-    )
-
-
-def _market_lines(f):
-    origin, family, kind = f["origin"], f["family"], f["kind"]
-    if kind == "unknown":
-        return _no_compare()
-    if kind == "inline":
-        return _quiet()
-    up = kind == "hot"
-    vs = f["vs"]
-    if origin == "US":
-        if family == "rate":
-            return _us_rates(up, vs)
-        typ = f.get("typ")
-        key = (typ if typ in ("jobs", "unemployment", "inflation", "growth") else family, up)
-        if family == "guidance":
-            key = ("guidance", up)
-        if key in _US_REASON:
-            return _us_policy(_US_REASON[key], up)
-        if family == "trade":
-            return _limited("Amerika Serikat", {
-                "global_pendek": ("Neraca dagang Amerika Serikat yang lebih baik dari " + vs + " berpotensi sedikit mendukung dolar. Dampaknya ke selera risiko global diperkirakan terbatas."
-                                  if up else
-                                  "Neraca dagang Amerika Serikat yang lebih lemah dari " + vs + " berpotensi sedikit menekan dolar. Dampaknya ke selera risiko global diperkirakan terbatas."),
-            })
-        return _limited("Amerika Serikat")
-    if origin == "ID":
-        return _id_lines(f, up)
-    if origin == "CN":
-        return _cn_lines(f, up)
-    if origin == "JP" and family == "rate":
-        return _jp_rate(up, vs)
-    if origin == "EU" and family == "rate":
-        return _eu_rate(up, vs)
-    return _other_lines(f, up)
-
-
-def _id_lines(f, up):
-    family, vs = f["family"], f["vs"]
-    texts = {
-        ("rate", True): (
-            f"Suku bunga BI yang lebih tinggi dari {vs} berpotensi mendukung rupiah karena selisih bunga terhadap dolar melebar. Harga SBN (surat utang negara) cenderung turun, dan saham properti serta sektor yang bergantung pada kredit di IHSG (saham Indonesia) berisiko tertekan.",
-            "Biaya kredit diperkirakan tetap tinggi selama BI belum berbalik melonggarkan. Ruang pemangkasan kemungkinan baru terbuka bila rupiah stabil dan inflasi terkendali.",
-        ),
-        ("rate", False): (
-            f"Suku bunga BI yang lebih rendah dari {vs} berpotensi meringankan biaya kredit dan mendorong harga SBN (surat utang negara). Saham properti dan perbankan di IHSG (saham Indonesia) berpeluang menguat, namun rupiah berisiko tertekan karena selisih bunga terhadap dolar menyempit.",
-            "Bila pelonggaran berlanjut, biaya pinjaman domestik diproyeksikan lebih ringan. BI kemungkinan tetap menjaga jarak dengan The Fed agar rupiah tidak tertekan berlebihan.",
-        ),
-        ("prices", True): (
-            f"Inflasi yang lebih tinggi dari {vs} berpotensi mempersempit ruang BI memangkas suku bunga. Harga SBN (surat utang negara) cenderung tertekan, dan saham konsumen di IHSG (saham Indonesia) berisiko melemah karena daya beli tergerus.",
-            "Jika tekanan harga berlanjut, BI diperkirakan menahan suku bunga lebih lama. Sentimen terhadap SBN dan saham konsumen kemungkinan baru membaik setelah inflasi kembali melandai.",
-        ),
-        ("prices", False): (
-            f"Inflasi yang lebih rendah dari {vs} berpotensi membuka ruang bagi BI untuk melonggarkan suku bunga. Harga SBN (surat utang negara) cenderung menguat, dan saham konsumen di IHSG (saham Indonesia) berpeluang terdorong oleh daya beli yang lebih terjaga.",
-            "Bila arah ini bertahan beberapa bulan, pasar kemungkinan mulai memperhitungkan pemangkasan bunga BI. Namun ruang itu tetap bergantung pada stabilitas rupiah dan arah kebijakan The Fed.",
-        ),
-        ("labor", True): (
-            "Data tenaga kerja yang lebih kuat berpotensi menopang konsumsi rumah tangga dan saham konsumen di IHSG (saham Indonesia). Dampak ke rupiah dan harga SBN (surat utang negara) diperkirakan terbatas.",
-            "Pasar tenaga kerja yang solid kemungkinan menopang konsumsi dalam beberapa bulan ke depan. BI diperkirakan tidak mengubah arah kebijakan hanya karena data ini.",
-        ),
-        ("labor", False): (
-            "Data tenaga kerja yang lebih lemah berisiko menekan konsumsi rumah tangga dan saham konsumen di IHSG (saham Indonesia). Rupiah dan harga SBN (surat utang negara) berpotensi ikut tertekan bila pasar membaca permintaan domestik melemah.",
-            "Jika pelemahan berlanjut, BI berpotensi mendapat alasan tambahan untuk melonggarkan kebijakan, selama inflasi dan rupiah terkendali.",
-        ),
-        ("growth", True): (
-            f"Pertumbuhan yang lebih cepat dari {vs} berpotensi memperbaiki prospek laba emiten dan mendukung IHSG (saham Indonesia). Rupiah dan harga SBN (surat utang negara) cenderung mendapat sentimen positif dari minat investor asing.",
-            "Jika permintaan domestik bertahan, BI diperkirakan tidak terburu-buru memangkas suku bunga. Prospek laba emiten kemungkinan tetap terjaga selama permintaan tidak melambat kembali.",
-        ),
-        ("growth", False): (
-            f"Pertumbuhan yang lebih lambat dari {vs} berisiko menekan proyeksi laba emiten dan IHSG (saham Indonesia). Rupiah dan harga SBN (surat utang negara) berpotensi melemah bila investor asing lebih berhati-hati.",
-            "Perlambatan ini dapat menambah alasan bagi BI dan pemerintah untuk memberi stimulus. Pemulihan pasar kemungkinan menunggu tanda permintaan domestik membaik.",
-        ),
-        ("activity", True): (
-            "Survei bulan ini yang lebih kuat berpotensi memberi sentimen positif jangka pendek bagi IHSG (saham Indonesia). Rupiah dan harga SBN (surat utang negara) cenderung tidak banyak terpengaruh oleh satu survei.",
-            "Satu bulan survei belum cukup untuk mengubah arah suku bunga BI. Dampaknya kemungkinan bertahan hanya bila angka bulan berikutnya searah.",
-        ),
-        ("activity", False): (
-            "Survei bulan ini yang lebih lemah berpotensi memberi sentimen negatif jangka pendek bagi IHSG (saham Indonesia). Rupiah dan harga SBN (surat utang negara) cenderung tidak banyak terpengaruh oleh satu survei.",
-            "Satu bulan survei belum cukup untuk mengubah arah suku bunga BI. Dampaknya kemungkinan bertahan hanya bila angka bulan berikutnya searah.",
-        ),
-        ("trade", True): (
-            f"Neraca dagang yang lebih baik dari {vs} berpotensi menambah pasokan valas dan mendukung rupiah. Harga SBN (surat utang negara) dan saham eksportir di IHSG (saham Indonesia) berpeluang ikut terdorong.",
-            "Jika surplus bertahan, tekanan pada rupiah diperkirakan lebih ringan sehingga BI tidak perlu mempertahankan bunga tinggi untuk menjaganya. Arah ini dapat berbalik bila harga komoditas melemah.",
-        ),
-        ("trade", False): (
-            f"Neraca dagang yang lebih lemah dari {vs} berisiko mengurangi pasokan valas sehingga rupiah lebih rentan. Harga SBN (surat utang negara) dan saham eksportir di IHSG (saham Indonesia) berpotensi tertekan.",
-            "Bila arah ini berlanjut, BI diperkirakan lebih berhati-hati melonggarkan bunga demi menjaga rupiah. Pemulihan kemungkinan bergantung pada harga komoditas dan permintaan ekspor.",
-        ),
-        ("reserves", True): (
-            "Cadangan devisa yang bertambah berpotensi memperkuat kepercayaan pasar terhadap kemampuan BI menjaga rupiah. Dampak ke harga SBN (surat utang negara) dan IHSG (saham Indonesia) diperkirakan terbatas.",
-            "Bantalan yang lebih tebal kemungkinan memberi BI ruang menjaga rupiah tanpa harus menaikkan suku bunga.",
-        ),
-        ("reserves", False): (
-            "Cadangan devisa yang berkurang dapat mengindikasikan intervensi BI untuk menahan pelemahan rupiah. Rupiah berpotensi lebih rentan jika penurunan berlanjut, sementara dampak ke IHSG (saham Indonesia) diperkirakan terbatas.",
-            "Bila cadangan terus menipis, BI berisiko perlu memakai suku bunga untuk menjaga nilai tukar, dan itu dapat membebani harga SBN (surat utang negara).",
-        ),
-        ("guidance", True): (
-            "Nada BI yang lebih condong menahan bunga tinggi berpotensi mendukung rupiah, namun dapat menekan harga SBN (surat utang negara) dan saham yang sensitif terhadap bunga di IHSG (saham Indonesia).",
-            "Arah kebijakan sebenarnya kemungkinan baru terkonfirmasi pada rapat BI berikutnya.",
-        ),
-        ("guidance", False): (
-            "Nada BI yang lebih condong melonggarkan bunga berpotensi mendorong harga SBN (surat utang negara) dan saham yang sensitif terhadap bunga di IHSG (saham Indonesia), namun rupiah berisiko tertekan.",
-            "Arah kebijakan sebenarnya kemungkinan baru terkonfirmasi pada rapat BI berikutnya, dengan stabilitas rupiah sebagai pertimbangan utama.",
-        ),
-    }
-    pair = texts.get((family, up))
-    if not pair:
-        return _limited("Indonesia")
-    lines = _limited("Indonesia")
-    lines["id_pendek"], lines["id_panjang"] = pair
-    if family == "growth":
-        lines["global_pendek"] = (
-            "Selera risiko (minat pada aset yang imbal hasilnya tidak pasti) terhadap aset negara berkembang berpotensi membaik. Dolar diperkirakan tidak banyak bergerak karena rilis ini."
-            if up else
-            "Minat terhadap aset negara berkembang berisiko melemah. Dolar diperkirakan tidak banyak bergerak karena rilis ini."
-        )
-    return lines
-
-
-def _cn_effect(r, positive):
-    """Dampak China ke Indonesia lewat permintaan komoditas. r = penyebab, kalimat dibuka dengan r."""
-    if positive:
-        return _pack(
-            f"{r} berpotensi mengangkat harga batu bara, nikel, dan CPO, sehingga saham komoditas di IHSG (saham Indonesia) berpeluang menguat. Rupiah dapat ikut terdukung oleh ekspektasi devisa ekspor.",
-            "Jika arah ini bertahan, ekspor Indonesia ke China diproyeksikan meningkat. Dukungan bagi saham komoditas kemungkinan bergantung pada konsistensi data China berikutnya.",
-            "Saham Amerika Serikat yang berorientasi ekspor ke Asia berpotensi mendapat sentimen positif, sementara imbal hasil surat utang Amerika Serikat cenderung tidak terpengaruh.",
-            "Data China diperkirakan tidak mengubah perhitungan bunga The Fed.",
-            "Harga logam dan komoditas berpotensi naik seiring membaiknya selera risiko (minat pada aset yang imbal hasilnya tidak pasti). Dolar cenderung tidak banyak bergerak.",
-            "Bila berlanjut, permintaan bahan baku global diproyeksikan menguat, meski dampaknya ke data perdagangan baru terlihat beberapa bulan kemudian.",
-        )
-    return _pack(
-        f"{r} berisiko menekan harga batu bara, nikel, dan CPO, sehingga saham komoditas di IHSG (saham Indonesia) berpotensi melemah. Rupiah dapat ikut tertekan bila ekspektasi devisa ekspor menurun.",
-        "Jika arah ini berlanjut, ekspor Indonesia ke China diproyeksikan melambat. Saham komoditas kemungkinan baru pulih setelah permintaan China membaik.",
-        "Saham Amerika Serikat yang berorientasi ekspor ke Asia berisiko mendapat sentimen negatif, sementara imbal hasil surat utang Amerika Serikat cenderung tidak terpengaruh.",
-        "Data China diperkirakan tidak mengubah perhitungan bunga The Fed.",
-        "Harga logam dan komoditas berpotensi turun seiring melemahnya selera risiko (minat pada aset yang imbal hasilnya tidak pasti). Dolar cenderung tidak banyak bergerak.",
-        "Bila berlanjut, permintaan bahan baku global diproyeksikan melemah, meski dampaknya ke data perdagangan baru terlihat beberapa bulan kemudian.",
-    )
-
-
-def _cn_lines(f, up):
-    family, vs = f["family"], f["vs"]
-    if family in ("growth", "activity"):
-        r = f"Data kegiatan China yang lebih kuat dari {vs}" if up else f"Data kegiatan China yang lebih lemah dari {vs}"
-        return _cn_effect(r, up)
-    if family == "rate":
-        r = f"Suku bunga China yang lebih tinggi dari {vs}" if up else f"Suku bunga China yang lebih rendah dari {vs}"
-        return _cn_effect(r, not up)
-    if family == "guidance":
-        r = "Nada bank sentral China yang lebih ketat" if up else "Nada bank sentral China yang lebih lunak"
-        return _cn_effect(r, not up)
-    if family == "prices" and not up:
-        return _cn_effect("Inflasi China yang lebih rendah, yang dapat membuka ruang pelonggaran di sana,", True)
-    if family == "labor":
-        return _limited("China", {
-            "id_panjang": ("Pasar kerja China yang lebih kuat berpotensi menopang permintaan barang dari Indonesia dalam beberapa bulan. Arah suku bunga BI diperkirakan tidak terpengaruh."
-                           if up else
-                           "Pasar kerja China yang lebih lemah berisiko mengurangi permintaan barang dari Indonesia dalam beberapa bulan. Arah suku bunga BI diperkirakan tidak terpengaruh."),
-        })
-    return _limited("China")
-
-
-def _jp_rate(up, vs):
-    if up:
-        return _pack(
-            f"Suku bunga Jepang yang lebih tinggi dari {vs} berpotensi memicu penutupan posisi yang dibiayai pinjaman yen. Rupiah, harga SBN (surat utang negara), dan IHSG (saham Indonesia) berisiko tertekan bila dana ditarik dari negara berkembang.",
-            "Tekanan ini kemungkinan mereda setelah penutupan posisi selesai. Arah suku bunga BI diperkirakan tidak berubah karena keputusan Jepang.",
-            "Saham dan obligasi Amerika Serikat berisiko terkena aksi jual dari penutupan posisi berbasis yen. Jalur bunga The Fed diperkirakan tidak terpengaruh langsung.",
-            "Dampaknya ke pasar Amerika Serikat kemungkinan bersifat sementara, selama bank sentral Jepang tidak terus menaikkan bunga.",
-            "Yen berpotensi menguat terhadap dolar, sementara selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung menurun.",
-            "Pinjaman yen diperkirakan lebih mahal bagi pembeli aset di luar Jepang, sehingga aliran dana global berpotensi lebih berhati-hati.",
-        )
-    return _pack(
-        f"Suku bunga Jepang yang lebih rendah dari {vs} berpotensi menghidupkan kembali pinjaman yen murah untuk membeli aset luar negeri. Rupiah, harga SBN (surat utang negara), dan IHSG (saham Indonesia) berpeluang mendapat aliran dana tambahan.",
-        "Dukungan ini kemungkinan bertahan selama bunga Jepang tetap rendah. Arah suku bunga BI diperkirakan tidak berubah karena keputusan Jepang.",
-        "Saham Amerika Serikat berpotensi mendapat aliran dana dari pinjaman yen. Jalur bunga The Fed diperkirakan tidak terpengaruh langsung.",
-        "Saham yang dibiayai yen kemungkinan tetap peka terhadap perubahan bunga Jepang berikutnya.",
-        "Yen berpotensi melemah, sementara selera risiko (minat pada aset yang imbal hasilnya tidak pasti) cenderung membaik.",
-        "Pinjaman yen diperkirakan tetap murah selama bank sentral Jepang tidak berbalik menaikkan bunga.",
-    )
-
-
-def _eu_rate(up, vs):
-    word = "lebih tinggi" if up else "lebih rendah"
-    return _limited("eurozone", {
-        "id_pendek": f"Suku bunga ECB yang {word} dari {vs} diperkirakan berdampak terbatas ke rupiah, harga SBN (surat utang negara), dan IHSG (saham Indonesia), karena acuan dana global tetap dolar.",
-        "global_pendek": (f"Euro berpotensi menguat terhadap dolar karena bunga Eropa {word} dari {vs}. Selera risiko global diperkirakan tidak banyak berubah."
-                          if up else
-                          f"Euro berpotensi melemah terhadap dolar karena bunga Eropa {word} dari {vs}. Selera risiko global diperkirakan tidak banyak berubah."),
-        "global_panjang": ("Biaya pinjaman di Eropa diproyeksikan lebih mahal bagi perusahaan setempat. Arah dolar kemungkinan tetap lebih ditentukan oleh The Fed."
-                           if up else
-                           "Biaya pinjaman di Eropa diproyeksikan lebih ringan bagi perusahaan setempat. Arah dolar kemungkinan tetap lebih ditentukan oleh The Fed."),
-    })
-
-
-def _other_lines(f, up):
-    place = f["place"]
-    word = "lebih kuat" if up else "lebih lemah"
-    return _limited(place, {
-        "global_pendek": f"Data {place} yang {word} dari {f['vs']} diperkirakan berdampak terbatas ke dolar dan selera risiko (minat pada aset yang imbal hasilnya tidak pasti) global.",
-        "global_panjang": f"Pengaruhnya kemungkinan terasa terutama pada perusahaan dan perdagangan yang terkait langsung dengan {place}.",
-    })
-
-
-def _strip_fact(f, text):
-    """Buang nama indikator kalau masih menempel di depan baris."""
-    text = " ".join((text or "").split())
-    for prefix in (f"{f['title']} {f['place']}:", f"{f['title']}:"):
-        if text.lower().startswith(prefix.lower()):
-            text = text[len(prefix):].strip()
-    if text and text[0].islower():
-        text = text[0].upper() + text[1:]
-    return text
-
-
-def market_views(ev):
-    f = _facts(ev)
-    lines = _market_lines(f)
-    return {k: _clip(_strip_fact(f, lines.get(k)), 720) for k in MARKET_KEYS}
-
-def build_macro_read(ev):
-    read = market_views(ev)
-    read["ringkasan"] = rule_analysis(ev)
-    return read
-
-
-def _parse_llm_json(text):
-    raw = (text or "").strip()
-    if raw.startswith("```"):
-        raw = raw.strip("`")
-        if raw.lower().startswith("json"):
-            raw = raw[4:]
-        raw = raw.strip()
-    start, end = raw.find("{"), raw.rfind("}")
-    if start < 0 or end <= start:
-        return None
-    try:
-        data = json.loads(raw[start:end + 1])
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(data, dict):
-        return None
-    ring = data.get("ringkasan")
-    if not isinstance(ring, str) or not ring.strip():
-        return None
-    out = {"ringkasan": " ".join(ring.split())}
-    for key in MARKET_KEYS:
-        val = data.get(key)
-        if isinstance(val, str) and val.strip():
-            out[key] = " ".join(val.split())
-    return out
-
-
-def _merge_read(rule, llm):
-    if not isinstance(llm, dict):
-        return rule
-    out = dict(rule)
-    for key in ("ringkasan",) + MARKET_KEYS:
-        val = llm.get(key)
-        if isinstance(val, str) and val.strip():
-            out[key] = " ".join(val.split())
-    return out
-
-
-def llm_analysis(ev, level, read, next_txt):
-    """Minta Claude menulis sinyal makro. None kalau tidak ada key atau balasan gagal."""
-    if not ANTHROPIC_KEY:
-        return None
-    payload = {k: ev.get(k) for k in ("title", "country", "period", "actual", "forecast",
-                                       "previous", "unit", "scale", "source")}
-    peta = {k: read.get(k) for k in ("ringkasan",) + MARKET_KEYS}
-    prompt = (
-        "Kamu menjelaskan rilis ekonomi dalam bahasa Indonesia yang formal, padat, dan lugas.\n"
-        "Jangan pakai kencang, melaju, melonjak, atau motor pertumbuhan. "
-        "Pakai padanan formal: lebih cepat, meningkat, menurun.\n"
-        "Jangan pakai kata stance, siklus, kanal, momentum, disinflasi, durasi, atau rezim. "
-        "Kalau perlu menyebut bunga, dolar, rupiah, saham, atau harga barang, pakai kata itu saja.\n"
-        "Gunakan HANYA angka yang diberikan. Jangan mengarang data lain. Jangan menyuruh beli atau jual.\n"
-        "Balas HANYA JSON valid, tanpa markdown, dengan kunci:\n"
-        "ringkasan: fakta sekali saja. Nama indikator, angkanya, dan artinya sehari-hari "
-        "(lebih banyak orang dapat kerja, harga naik lebih cepat, bunga lebih tinggi). "
-        "Jangan tulis akibat ke rupiah, bunga, saham, atau dolar di ringkasan.\n"
-        "id_pendek, id_panjang, us_pendek, us_panjang, global_pendek, global_panjang: "
-        "masing-masing DUA sampai TIGA kalimat utuh. Jangan dipotong di tengah. "
-        "Kalau rilis ini tidak berdampak langsung ke suatu pasar, cukup SATU kalimat bahwa dampaknya diperkirakan terbatas.\n"
-        "Setiap horizon memuat: arah dampak yang diproyeksikan, mengapa untuk jenis indikator ini, "
-        "dan salurannya. Indonesia: rupiah, SBN (surat utang negara), IHSG (saham Indonesia), dan BI. "
-        "Amerika: imbal hasil surat utang, saham, dan The Fed. "
-        "Global: dolar, selera risiko (minat menempatkan dana pada aset yang imbal hasilnya tidak pasti), "
-        "dan perdagangan barang.\n"
-        "Jangan ulang pola yang sama seperti 'IHSG naik, rupiah naik' di setiap horizon. "
-        "Data tenaga kerja, pertumbuhan, inflasi, dan suku bunga tidak boleh memakai kalimat yang sama.\n"
-        "Jangan ulang nama indikator. Jangan ulang kalimat fakta dari ringkasan. "
-        "PENTING: dampak ke pasar dan kebijakan adalah PROYEKSI, bukan kepastian. "
-        "Tulis dengan frasa seperti berpotensi, diperkirakan, diproyeksikan, cenderung, berisiko, berpeluang, "
-        "atau membuka ruang. Jangan menulis seolah pasar sudah bergerak atau bank sentral sudah memutuskan "
-        "(salah: 'Rupiah melemah hari ini', 'BI menahan bunga'; benar: 'Rupiah berpotensi tertekan', "
-        "'BI diperkirakan menahan bunga'). Fakta rilis (actual, forecast, previous) tetap ditulis pasti.\n"
-        "Jika forecast kosong, pembandingnya adalah rilis sebelumnya, jadi jangan menyebut 'perkiraan'.\n"
-        "Jangan pakai kalimat pengisi.\n"
-        "Jangka pendek artinya hari rilis. Jangka panjang artinya beberapa bulan ke depan.\n"
-        "\n"
-        f"Data: {json.dumps(payload, ensure_ascii=False)}\n"
-        f"Kategori dampak ke Indonesia: {level}\n"
-        f"Rilis berikutnya: {next_txt}\n"
-        "Peta berikut hanya supaya efek yang penting tidak terlewat. Jangan disalin kata per kata.\n"
-        f"Peta: {json.dumps(peta, ensure_ascii=False)}"
-    )
-    try:
-        r = requests.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01",
-                     "content-type": "application/json"},
-            json={"model": CLAUDE_MODEL, "max_tokens": 2400,
-                  "messages": [{"role": "user", "content": prompt}]},
-            timeout=60,
-        )
-        r.raise_for_status()
-        text = "".join(b.get("text", "") for b in r.json().get("content", []))
-        parsed = _parse_llm_json(text)
-        if not parsed:
-            log.warning("Claude tidak mengembalikan JSON lengkap, pakai analisis aturan")
-        return parsed
-    except Exception as e:
-        log.warning("Claude API gagal, pakai analisis aturan: %s", e)
-        return None
-
-
-def _market_fields(read):
-    """Satu kolom per horizon supaya beberapa kalimat tidak terpotong batas 1024 karakter Discord."""
-    rows = (
-        ("Indonesia · jangka pendek", "id_pendek"),
-        ("Indonesia · jangka panjang", "id_panjang"),
-        ("Amerika · jangka pendek", "us_pendek"),
-        ("Amerika · jangka panjang", "us_panjang"),
-        ("Global · jangka pendek", "global_pendek"),
-        ("Global · jangka panjang", "global_panjang"),
-    )
-    return [{"name": name, "value": _clip(read[key], 1000), "inline": False} for name, key in rows]
-
-
-def _embed_weight(embed):
-    total = len(embed.get("title") or "") + len(embed.get("description") or "")
-    total += len((embed.get("footer") or {}).get("text") or "")
-    for field in embed.get("fields") or []:
-        total += len(field.get("name") or "") + len(str(field.get("value") or ""))
-    return total
-
-
-def _fit_embed(embed, limit=5600):
-    while _embed_weight(embed) > limit and len(embed.get("description") or "") > 240:
-        embed["description"] = _clip(embed["description"], max(240, len(embed["description"]) - 180))
-    return embed
+EMBED_COLOR = {"good": 0x2E9E4F, "bad": 0xD0352B, "neutral": 0x95A5A6}
 
 
 # ---------------------------------------------------------------- utilitas
@@ -1101,31 +388,58 @@ def _place_note(ax, fig, xy, text, offsets, occupied, **style):
     return None
 
 
-def chart_points(ev, now, months=12):
-    """Satu angka per bulan. Kalender TradingView dipotong 2000 event, jadi diambil per potongan."""
+_SERIES = {}
+
+
+def series_history(ev, now, days=420):
+    """Semua rilis seri ini (punya actual) ±14 bulan terakhir, urut waktu, berakhir di ev.
+    Kalender TradingView dipotong 2000 event per panggilan, jadi diambil per potongan 45 hari.
+    Hasil disimpan per seri supaya narasi dan grafik tidak mengambil data dua kali."""
     k = series_key(ev)
+    if k not in _SERIES:
+        found = {}
+        end = now
+        for _ in range(14):
+            try:
+                batch = fetch_events(end, back_days=45, fwd_days=0)
+            except Exception as e:
+                log.warning("Riwayat %s gagal diambil: %s", k, e)
+                break
+            if not batch:
+                break
+            for e in batch:
+                if series_key(e) == k and e.get("actual") is not None:
+                    found[e["id"]] = e
+            oldest = min(parse_dt(e["date"]) for e in batch)
+            nxt = oldest - dt.timedelta(hours=1)
+            if nxt >= end or (now - nxt).days > days:
+                break
+            end = nxt
+        _SERIES[k] = sorted(found.values(), key=lambda e: e["date"])
+    when = parse_dt(ev["date"])
+    hist = [e for e in _SERIES[k] if e["id"] != ev["id"] and parse_dt(e["date"]) < when]
+    return hist + [ev]
+
+
+def chart_points(ev, now, months=12):
+    """Satu angka per bulan (rilis terakhir di bulan itu) untuk grafik."""
     by_month = {}
-    end = now
-    for _ in range(14):
-        batch = fetch_events(end, back_days=45, fwd_days=0)
-        if not batch:
-            break
-        for e in batch:
-            if series_key(e) != k or e.get("actual") is None:
-                continue
-            when = parse_dt(e["date"]).astimezone(WIB)
-            key = (when.year, when.month)
-            prev = by_month.get(key)
-            if prev is None or e["date"] > prev["date"]:
-                by_month[key] = e
-        oldest = min(parse_dt(e["date"]) for e in batch)
-        nxt = oldest - dt.timedelta(hours=1)
-        if nxt >= end or (now - nxt).days > 420 or len(by_month) >= months:
-            break
-        end = nxt
-    when = parse_dt(ev["date"]).astimezone(WIB)
-    by_month[(when.year, when.month)] = ev
+    for e in series_history(ev, now):
+        when = parse_dt(e["date"]).astimezone(WIB)
+        key = (when.year, when.month)
+        if key not in by_month or e["date"] >= by_month[key]["date"]:
+            by_month[key] = e
     return sorted(by_month.values(), key=lambda e: e["date"])[-months:]
+
+
+def _data_month(e):
+    """(tahun, bulan) periode data rilis ini; kalau periodenya bukan bulan, pakai bulan rilis."""
+    per = narasi.periode(e)
+    for i, name in enumerate(narasi.BULAN, 1):
+        if per.startswith(name + " "):
+            return int(per.split()[-1]), i
+    w = parse_dt(e["date"]).astimezone(WIB)
+    return w.year, w.month
 
 
 def make_chart(ev, now):
@@ -1147,8 +461,9 @@ def make_chart(ev, now):
     act = [float(e["actual"]) for e in pts]
     fc = [e.get("forecast") for e in pts]
     suffix = (ev.get("scale") or "") + ("%" if ev.get("unit") == "%" else "")
-    badge = move_badge(ev)
-    news = (badge or {}).get("news")
+    dec = narasi._desimal(ev)
+    months = [_data_month(e) for e in pts]   # label = bulan data, sama dengan narasi
+    news = narasi.kabar(ev)
     if news == "good":
         line_color, fill_color = MOVE_GOOD, "#E3F5EA"
     elif news == "bad":
@@ -1195,11 +510,12 @@ def make_chart(ev, now):
         for dy in ((14, 28, 42, -16, -30, -44) if above else (-16, -30, -44, 14, 28, 42)):
             for dx in (0, 16, -16, 32, -32):
                 offsets.append((dx, dy))
-        _place_note(ax, fig, (when, val), f"{val:.2f}{suffix}", offsets, occupied, **value_style)
+        _place_note(ax, fig, (when, val), f"{val:,.{dec}f}{suffix}", offsets, occupied, **value_style)
     if show_marks:
         for idx, kind, prefer in ((peak_i, "Puncak", 1), (trough_i, "Dasar", -1)):
             when = x[idx]
-            label = f"{kind} {BULAN[when.month - 1]} {when.year}"
+            yy, mm = months[idx]
+            label = f"{kind} {BULAN[mm - 1]} {yy}"
             dx0 = 36 if idx < len(act) - 2 else -46
             offsets = [(dx0, 18 * prefer), (-dx0, 18 * prefer), (dx0, 34 * prefer),
                        (0, 36 * prefer), (dx0, -22 * prefer)]
@@ -1216,12 +532,12 @@ def make_chart(ev, now):
     ax.spines["bottom"].set_color("#BDBDBD")
     ax.grid(axis="y", color=BRAND_GRID, lw=0.8)
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{BULAN[d.month - 1]}\n{d.year}" for d in x], fontsize=8, color="#555555")
+    ax.set_xticklabels([f"{BULAN[m - 1]}\n{y}" for y, m in months], fontsize=8, color="#555555")
     ax.tick_params(axis="x", length=0, pad=4)
     ax.tick_params(axis="y", colors="#666666", labelsize=9, length=0)
-    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:.2f}{suffix}"))
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.{dec}f}{suffix}"))
     fig.text(0.06, 0.955, ev["title"], fontsize=15, fontweight="bold", color=BRAND_DARK)
-    fig.text(0.06, 0.915, f"{ev.get('country')} · {len(pts)} bulan terakhir · sumber: TradingView",
+    fig.text(0.06, 0.915, f"{ev.get('country')} · {len(pts)} rilis terakhir, label = periode data · sumber: TradingView",
              fontsize=9, color="#777777")
     ax.legend(loc="upper right", frameon=False, fontsize=9, labelcolor=BRAND_DARK)
     fig.subplots_adjust(left=0.07, right=0.98, top=0.84, bottom=0.16)
@@ -1232,33 +548,36 @@ def make_chart(ev, now):
 
 
 def release_embed(ev, events, now):
+    """Satu embed per rilis: baris perbandingan, narasi per indikator, angka, dan jadwal berikutnya.
+    Garis kiri hijau/merah = baik/buruk bagi ekonomi indikator itu; level dampak tampil sebagai teks."""
     level, _ = classify(ev)
-    emoji, color = LEVEL_STYLE[level]
     nxt = next_release(ev, events, now)
-    rule = build_macro_read(ev)
-    read = _merge_read(rule, llm_analysis(ev, level, rule, nxt))
-    d, diff, base = surprise(ev)
-    surp = "–" if diff is None else ("sesuai" if d == 0 else f"{round(diff, 4):+g} vs {base}")
-    summary, _badge = _with_move(read["ringkasan"], ev)
+    n = narasi.susun(ev, series_history(ev, now))
+    desc = f"**{n['banding']}**"
+    if n["teks"]:
+        desc += f"\n\n{n['teks']}"
+    title = f"{FLAGS.get(ev['country'], ev['country'])} {ev['title']}"
+    per = narasi.periode(ev)
+    if per:
+        title += f" ({per})"
     embed = {
-        "title": f"{emoji} {FLAGS.get(ev['country'], ev['country'])} {ev['title']}"
-                 + (f" ({ev['period']})" if ev.get("period") else ""),
-        "color": color,
-        "description": _clip(summary, 1500),
+        "title": title[:250],
+        "color": EMBED_COLOR.get(n["kabar"], EMBED_COLOR["neutral"]),
+        "description": desc[:4000],
         "fields": [
-            {"name": "Actual", "value": f"**{fmt_val(ev, 'actual')}**", "inline": True},
-            {"name": "Forecast", "value": fmt_val(ev, "forecast"), "inline": True},
-            {"name": "Previous", "value": fmt_val(ev, "previous"), "inline": True},
-            {"name": "Selisih", "value": surp, "inline": True},
+            {"name": "Actual", "value": f"**{narasi.nilai(ev, ev.get('actual'))}**", "inline": True},
+            {"name": "Proyeksi", "value": narasi.nilai(ev, ev.get("forecast")), "inline": True},
+            {"name": "Previous", "value": narasi.nilai(ev, ev.get("previous")), "inline": True},
             {"name": "Dampak", "value": level, "inline": True},
             {"name": "Rilis", "value": _short_wib(parse_dt(ev["date"])), "inline": True},
-            {"name": "Next update", "value": nxt, "inline": False},
-            *_market_fields(read),
+            {"name": "Next update", "value": nxt, "inline": True},
         ],
         "footer": {"text": " · ".join(x for x in ["Sumber: TradingView", ev.get("source"),
                                                      "bukan rekomendasi investasi"] if x)},
     }
-    return _fit_embed(embed)
+    log.info("Narasi %s %s [%s, %s]: %s | %s", ev.get("country"), ev.get("title"), n["profil"],
+             n["kabar"], n["banding"], n["teks"])
+    return embed
 
 
 def preview_embed(evs, title, color, today=None):
@@ -1699,6 +1018,10 @@ def backfill_sheets(st, now, min_rank, budget_s):
 
 
 # ---------------------------------------------------------------- mode tes
+def _compact_title(title):
+    return "".join((title or "").lower().replace("-", " ").split())
+
+
 def _pick_test_event(done):
     """Rilis terakhir, atau yang judulnya cocok dengan TEST_MATCH. None kalau tidak ada."""
     if not TEST_MATCH:
@@ -1749,13 +1072,7 @@ def catchup_send(now):
             log.info("CATCHUP: %s di bawah ambang, dilewati", ev.get("title"))
             continue
         log.info("CATCHUP: mengirim %s %s (%s)", ev.get("country"), ev.get("title"), ev.get("date"))
-        badge = move_badge(ev)
-        log.info("CATCHUP gerak: %s", badge["text"] if badge else "tanpa pembanding")
         embed = release_embed(ev, evs, now)
-        log.info("CATCHUP ringkasan: %s", embed.get("description"))
-        for field in embed.get("fields") or []:
-            if "jangka" in (field.get("name") or ""):
-                log.info("CATCHUP %s: %s", field["name"], (field.get("value") or "").replace("\n", " | "))
         png = make_chart(ev, now)
         if png:
             embed["image"] = {"url": "attachment://chart.png"}
@@ -1782,14 +1099,8 @@ def test_send(now):
     if ev is None:
         return
     log.info("TES: mengirim %s %s (%s)", ev.get("country"), ev.get("title"), ev.get("date"))
-    badge = move_badge(ev)
-    log.info("TES gerak: %s", badge["text"] if badge else "tanpa pembanding")
     embed = release_embed(ev, evs, now)
     embed["title"] = "🧪 TES · " + embed["title"]
-    log.info("TES ringkasan: %s", embed.get("description"))
-    for field in embed.get("fields") or []:
-        if field.get("name") in ("Actual",) or "jangka" in (field.get("name") or ""):
-            log.info("TES %s: %s", field["name"], (field.get("value") or "").replace("\n", " | "))
     png = make_chart(ev, now)
     if png:
         embed["image"] = {"url": "attachment://chart.png"}

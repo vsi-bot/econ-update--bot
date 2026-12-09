@@ -39,13 +39,18 @@ on:
         required: false
         default: "7"
         type: string
+      pratinjau:
+        description: "Pratinjau narasi semua indikator ke data asli (tidak mengirim apa pun)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 jobs:
   pantau:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.test_send != true }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_send != true && inputs.pratinjau != true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
@@ -58,7 +63,6 @@ jobs:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
       SHEETS_TOKEN: ${{ secrets.SHEETS_TOKEN }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       COUNTRIES: ID,US,CN,EU,JP
       MIN_ALERT: SEDANG
       SEND_PREVIEW: "1"
@@ -154,3 +158,23 @@ jobs:
           TEST_MATCH: ${{ inputs.test_match }}
           TEST_COUNTRY: ${{ inputs.test_country }}
           TEST_BACK_DAYS: ${{ inputs.test_back_days }}
+
+  pratinjau:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.pratinjau == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: calendar-pratinjau
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --quiet requests matplotlib
+      - name: Pratinjau narasi (tidak mengirim apa pun)
+        run: python tools/pratinjau_narasi.py
+        env:
+          COUNTRIES: ID,US,CN,EU,JP
+          MIN_ALERT: SEDANG
