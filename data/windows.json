@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T05:00:24Z",
+ "generated_at": "2026-12-09T11:11:55Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -10,12 +10,12 @@
  },
  "windows": [
   {
-   "start": "2026-12-09T14:30:00Z",
-   "end": "2026-12-09T17:00:00Z",
-   "start_wib": "Rab, 09 Des 2026 21:30 WIB",
-   "end_wib": "Kam, 10 Des 2026 00:00 WIB",
+   "start": "2026-12-09T14:15:00Z",
+   "end": "2026-12-09T16:45:00Z",
+   "start_wib": "Rab, 09 Des 2026 21:15 WIB",
+   "end_wib": "Rab, 09 Des 2026 23:45 WIB",
    "events": [
-    "US Existing Home Sales Wed 22:00 WIB"
+    "CA Interest Rate Wed 21:45 WIB"
    ]
   },
   {
@@ -38,22 +38,16 @@
   },
   {
    "start": "2026-12-10T13:00:00Z",
-   "end": "2026-12-10T18:00:00Z",
+   "end": "2026-12-10T15:30:00Z",
    "start_wib": "Kam, 10 Des 2026 20:00 WIB",
-   "end_wib": "Jum, 11 Des 2026 01:00 WIB",
+   "end_wib": "Kam, 10 Des 2026 22:30 WIB",
    "events": [
     "US Core Inflation Rate MoM Thu 20:30 WIB",
     "US Core Inflation Rate YoY Thu 20:30 WIB",
     "US Inflation Rate MoM Thu 20:30 WIB",
-    "US Inflation Rate MoM NSA Thu 20:30 WIB",
-    "US CPI-W Thu 20:30 WIB",
     "US CPI Thu 20:30 WIB",
     "US Inflation Rate YoY Thu 20:30 WIB",
-    "US CPI seasonally adjusted Thu 20:30 WIB",
-    "US Jobless Claims 4-week Average Thu 20:30 WIB",
-    "US Initial Jobless Claims Thu 20:30 WIB",
-    "US Continuing Jobless Claims Thu 20:30 WIB",
-    "US Cleveland Fed CPI MoM Thu 23:00 WIB"
+    "US Initial Jobless Claims Thu 20:30 WIB"
    ]
   },
   {
@@ -63,15 +57,6 @@
    "end_wib": "Jum, 11 Des 2026 07:15 WIB",
    "events": [
     "kalender harian 07:00 WIB"
-   ]
-  },
-  {
-   "start": "2026-12-11T01:30:00Z",
-   "end": "2026-12-11T04:00:00Z",
-   "start_wib": "Jum, 11 Des 2026 08:30 WIB",
-   "end_wib": "Jum, 11 Des 2026 11:00 WIB",
-   "events": [
-    "ID LSEG/Ipsos Primary Consumer Sentiment Index Fri 09:00 WIB"
    ]
   },
   {
@@ -93,12 +78,22 @@
    ]
   },
   {
-   "start": "2026-12-13T23:55:00Z",
-   "end": "2026-12-14T00:15:00Z",
-   "start_wib": "Sen, 14 Des 2026 06:55 WIB",
-   "end_wib": "Sen, 14 Des 2026 07:15 WIB",
+   "start": "2026-12-13T23:20:00Z",
+   "end": "2026-12-14T01:50:00Z",
+   "start_wib": "Sen, 14 Des 2026 06:20 WIB",
+   "end_wib": "Sen, 14 Des 2026 08:50 WIB",
    "events": [
+    "JP Tankan Large Manufacturers Index Mon 06:50 WIB",
     "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-14T13:00:00Z",
+   "end": "2026-12-14T15:30:00Z",
+   "start_wib": "Sen, 14 Des 2026 20:00 WIB",
+   "end_wib": "Sen, 14 Des 2026 22:30 WIB",
+   "events": [
+    "CA Inflation Rate YoY Mon 20:30 WIB"
    ]
   },
   {
@@ -117,9 +112,7 @@
    "end_wib": "Sel, 15 Des 2026 11:00 WIB",
    "events": [
     "CN Industrial Production YoY Tue 09:00 WIB",
-    "CN Retail Sales YoY Tue 09:00 WIB",
-    "CN Industrial Production YTD YoY Tue 09:00 WIB",
-    "CN Retail Sales YTD YoY Tue 09:00 WIB"
+    "CN Retail Sales YoY Tue 09:00 WIB"
    ]
   },
   {
@@ -132,29 +125,36 @@
    ]
   },
   {
-   "start": "2026-12-15T12:45:00Z",
+   "start": "2026-12-15T13:00:00Z",
    "end": "2026-12-15T15:30:00Z",
-   "start_wib": "Sel, 15 Des 2026 19:45 WIB",
+   "start_wib": "Sel, 15 Des 2026 20:00 WIB",
    "end_wib": "Sel, 15 Des 2026 22:30 WIB",
    "events": [
-    "US ADP Employment Change Weekly Tue 20:15 WIB",
-    "US PPI Ex Food Energy and Trade Services MoM Tue 20:30 WIB",
     "US Core PPI YoY Tue 20:30 WIB",
     "US PPI MoM Tue 20:30 WIB",
     "US PPI YoY Tue 20:30 WIB",
-    "US Core PPI MoM Tue 20:30 WIB",
-    "US PPI Ex Food Energy and Trade Services YoY Tue 20:30 WIB",
-    "US PPI Machinery Manufacturing Tue 20:30 WIB",
-    "US PPI Tue 20:30 WIB"
+    "US Core PPI MoM Tue 20:30 WIB"
    ]
   },
   {
-   "start": "2026-12-15T23:55:00Z",
-   "end": "2026-12-16T00:15:00Z",
-   "start_wib": "Rab, 16 Des 2026 06:55 WIB",
-   "end_wib": "Rab, 16 Des 2026 07:15 WIB",
+   "start": "2026-12-15T23:20:00Z",
+   "end": "2026-12-16T01:50:00Z",
+   "start_wib": "Rab, 16 Des 2026 06:20 WIB",
+   "end_wib": "Rab, 16 Des 2026 08:50 WIB",
    "events": [
+    "JP Balance of Trade Wed 06:50 WIB",
     "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-16T06:30:00Z",
+   "end": "2026-12-16T09:30:00Z",
+   "start_wib": "Rab, 16 Des 2026 13:30 WIB",
+   "end_wib": "Rab, 16 Des 2026 16:30 WIB",
+   "events": [
+    "GB Inflation Rate YoY Wed 14:00 WIB",
+    "ID Interest Rate Decision Wed 14:30 WIB",
+    "ID Loan Growth YoY Wed 14:30 WIB"
    ]
   }
  ]
