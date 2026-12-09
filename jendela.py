@@ -115,7 +115,7 @@ def build_windows(events, now):
     intervals = []
     for ev in events:
         try:
-            if cb.LEVEL_RANK[cb.classify(ev)[0]] < min_rank:
+            if cb.LEVEL_RANK[cb.classify(ev)[0]] < min_rank or cb.beku(ev):
                 continue
             start, end = _event_interval(ev, now)
         except (KeyError, ValueError, TypeError):

@@ -214,8 +214,10 @@ def perilis(ev):
     return ""
 
 
-_NEGARA = {"ID": "Indonesia", "US": "AS", "CN": "China", "EU": "kawasan euro", "JP": "Jepang"}
-_BANK = {"ID": "Bank Indonesia", "US": "The Fed", "CN": "PBoC", "EU": "ECB", "JP": "Bank of Japan"}
+_NEGARA = {"ID": "Indonesia", "US": "AS", "CN": "China", "EU": "kawasan euro", "JP": "Jepang", "GB": "Inggris",
+           "CA": "Kanada", "DE": "Jerman", "FR": "Prancis", "IT": "Italia"}
+_BANK = {"ID": "Bank Indonesia", "US": "The Fed", "CN": "PBoC", "EU": "ECB", "JP": "Bank of Japan",
+         "GB": "Bank of England", "CA": "Bank of Canada", "DE": "ECB", "FR": "ECB", "IT": "ECB"}
 
 
 # ================================================================ profil indikator
@@ -318,6 +320,8 @@ ROTASI = {
                        "ikut diuntungkan.",
     "rate_id_ketat": "Dana berpotensi bergeser ke instrumen tenor pendek seperti SRBI dan deposito, sementara "
                      "saham perbankan dan properti rawan dilepas.",
+    "jp_longgar": "Dana murah berbasis yen berpotensi terus mengalir ke aset berisiko global, termasuk saham dan "
+                  "obligasi negara berkembang.",
     "rate_jp_ketat": "Dana berpotensi masuk ke yen sebagai aset aman, sementara aset berisiko global rawan "
                      "dilepas.",
 }
@@ -340,6 +344,7 @@ for _ids, _pair in (
         (("id_retail", "id_confidence"), ("id_konsumsi_naik", "id_konsumsi_turun")),
         (("cn_exports", "cn_imports", "cn_pmi", "cn_ip", "cn_gdp", "cn_retail"), ("cn_naik", "cn_turun")),
         (("cn_cpi",), ("cn_naik", "")),
+        (("jp_cpi",), ("rate_jp_ketat", "jp_longgar")),
 ):
     for _i in _ids:
         _ROTASI_PROFIL[_i] = _pair
@@ -349,6 +354,11 @@ _SUBJEK = {
     "us_nfp": [("benchmark", ""), ("private", "Lapangan kerja swasta AS"), ("", "Lapangan kerja AS")],
 }
 
+
+_EU_CPI_NAIK = ("Kondisi ini berpotensi membuat ECB menahan suku bunga lebih lama, sehingga euro dan yield Bund "
+                "cenderung menguat, sementara dolar AS berpeluang melemah.")
+_EU_CPI_TURUN = ("Kondisi ini berpotensi membuka ruang pemangkasan bunga ECB, sehingga euro cenderung melemah dan "
+                 "dolar AS menguat.")
 
 PROFIL = [
     # ------------------------------------------------------------ suku bunga
@@ -363,6 +373,39 @@ PROFIL = [
            modifier=False, bank="EU"),
     Profil("jp_boj", "JP", (("interest rate",),), "suku bunga acuan", "rate", False,
            modifier=False, bank="JP"),
+
+    # ------------------------------------------------------------ Jepang dan Eropa (acuan global)
+    Profil("jp_cpi", "JP", (("inflation rate",), ("cpi",)),
+           [("tokyo", "inflasi inti Tokyo"), ("core", "inflasi inti"), ("", "inflasi")], "tingkat", False,
+           "Inflasi Jepang menentukan seberapa cepat Bank of Japan menaikkan suku bunga, yang memengaruhi yen dan "
+           "aliran dana carry trade global.",
+           "Kondisi ini berpotensi menambah peluang kenaikan bunga BoJ, sehingga yen dan yield obligasi Jepang "
+           "(JGB) cenderung naik; posisi carry trade berbasis yen berisiko ditutup.",
+           "Kondisi ini berpotensi menunda kenaikan bunga BoJ, sehingga yen cenderung melemah dan aliran dana murah "
+           "berbasis yen ke aset global berpeluang berlanjut.",
+           "Bagi Indonesia, penutupan carry trade yen berisiko memicu arus keluar dana dari SBN dan IHSG.", "",
+           modifier=False),
+    Profil("jp_tankan", "JP", (("tankan",),), "indeks Tankan produsen besar", "indeks", True,
+           "Survei Tankan Bank of Japan mengukur keyakinan produsen besar Jepang dan ikut menjadi pertimbangan BoJ.",
+           "Kondisi ini berpotensi menopang ekspektasi kenaikan bunga BoJ dan sentimen saham eksportir Jepang.",
+           "Kondisi ini berisiko menunda kenaikan bunga BoJ dan membebani sentimen saham Jepang.", modifier=False),
+    Profil("jp_trade", "JP", (("balance of trade",),), "neraca perdagangan", "neraca", True,
+           "Jepang termasuk pembeli utama batu bara dan LNG Indonesia; neraca dagangnya mencerminkan kekuatan ekspor "
+           "dan permintaan impor energinya.",
+           "Kondisi ini menunjukkan ekspor Jepang masih kuat, yang berpotensi menopang yen dan saham eksportir Jepang.",
+           "Kondisi ini dapat menandakan ekspor Jepang melemah atau tagihan impor energi membengkak, yang berisiko "
+           "menekan yen.", modifier=False),
+    Profil("eu_cpi", "EU", (("inflation rate",),), "inflasi", "tingkat", False,
+           "Inflasi kawasan euro menjadi acuan utama ECB dalam menentukan suku bunga.",
+           _EU_CPI_NAIK, _EU_CPI_TURUN),
+    Profil("de_cpi", "DE", (("inflation rate",),), "inflasi", "tingkat", False,
+           "Inflasi Jerman, ekonomi terbesar kawasan euro, sering menjadi petunjuk awal inflasi kawasan euro dan "
+           "arah ECB.", _EU_CPI_NAIK, _EU_CPI_TURUN),
+    Profil("de_ifo", "DE", (("ifo",),), "indeks iklim bisnis Ifo", "indeks", True,
+           "Indeks Ifo mengukur iklim bisnis Jerman, pusat industri kawasan euro.",
+           "Kondisi ini berpotensi menopang euro dan saham industri Eropa.",
+           "Kondisi ini berisiko menambah kekhawatiran perlambatan Eropa dan membebani euro serta saham industri.",
+           modifier=False),
 
     # ------------------------------------------------------------ AS: tenaga kerja
     Profil("us_productivity", "US", (("nonfarm productivity",),), "produktivitas tenaga kerja non-pertanian",
@@ -1148,6 +1191,8 @@ _RATE_KENAPA = {
           "terhadap ekonomi.",
     "EU": "Suku bunga ECB menentukan biaya pinjaman di kawasan euro dan memengaruhi nilai tukar euro.",
     "JP": "Suku bunga Bank of Japan memengaruhi nilai yen dan aliran dana global yang dibiayai pinjaman yen.",
+    "GB": "Suku bunga Bank of England menentukan biaya pinjaman di Inggris dan arah poundsterling.",
+    "CA": "Suku bunga Bank of Canada menentukan arah dolar Kanada dan sering searah dengan siklus The Fed.",
 }
 _RATE_KETAT = {
     "ID": "{s} berpotensi mendukung rupiah karena selisih bunga terhadap dolar melebar, namun harga SBN "
@@ -1158,6 +1203,8 @@ _RATE_KETAT = {
     "EU": "{s} berpotensi mendukung euro dan mendorong naik imbal hasil obligasi pemerintah di kawasan euro, "
           "sementara saham Eropa yang sensitif suku bunga berisiko tertekan.",
     "JP": "{s} berpotensi memperkuat yen dan memicu penutupan posisi yang dibiayai pinjaman yen di pasar global.",
+    "GB": "{s} berpotensi menguatkan poundsterling dan menaikkan yield gilt, sementara saham Inggris berisiko tertekan.",
+    "CA": "{s} berpotensi menguatkan dolar Kanada dan menaikkan yield obligasi Kanada.",
 }
 _RATE_LONGGAR = {
     "ID": "{s} berpotensi mendorong harga SBN dan memberi sentimen positif bagi saham sektor perbankan, "
@@ -1169,6 +1216,8 @@ _RATE_LONGGAR = {
     "EU": "{s} berpotensi melemahkan euro dan menurunkan imbal hasil obligasi pemerintah di kawasan euro, "
           "sementara saham Eropa berpeluang menguat.",
     "JP": "{s} berpotensi melemahkan yen dan menopang aliran dana yang dibiayai pinjaman yen ke aset global.",
+    "GB": "{s} berpotensi melemahkan poundsterling dan menurunkan yield gilt, sementara saham Inggris berpeluang menguat.",
+    "CA": "{s} berpotensi melemahkan dolar Kanada dan menurunkan yield obligasi Kanada.",
 }
 _RATE_ID = {   # dampak ke Indonesia untuk keputusan bank sentral asing (ketat, longgar)
     "US": ("Bagi Indonesia, selisih bunga yang melebar berisiko menekan rupiah dan memicu arus keluar dana asing "
@@ -1189,7 +1238,7 @@ def _narasi_rate(ev, prof, hist):
     a, p, f = ev.get("actual"), ev.get("previous"), ev.get("forecast")
     nama = _pilih(prof.nama, title)
     siapa = {"ID": "Bank Indonesia", "US": "The Fed", "CN": "PBoC", "EU": "ECB",
-             "JP": "Bank of Japan"}.get(bank) or perilis(ev) or "Bank sentral"
+             "JP": "Bank of Japan", "GB": "Bank of England", "CA": "Bank of Canada"}.get(bank) or perilis(ev) or "Bank sentral"
     unit_pct = (ev.get("unit") or "").strip() == "%"
     aksi = _arah(a, p, 2) if _num(p) else None
     if aksi is None or aksi == 0:

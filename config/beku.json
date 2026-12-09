@@ -1,0 +1,52 @@
+{
+  "_catatan": "Seri yang DIBEKUKAN dari Discord: tidak dikirim, tidak masuk jadwal harian, tidak membuka jendela pantau. Data rilisnya tetap dicatat ke Google Sheets. Judul ditulis tanpa akhiran tahap rilis (Prel, Adv, 2nd Est, Final, Revised, Flash). Sumber: Sheet 'Daftar Indikator Calendar Bot', kolom Keputusan = Hapus (9 Des 2026).",
+  "beku": {
+    "ID": [
+      "LSEG/Ipsos Primary Consumer Sentiment Index"
+    ],
+    "US": [
+      "CPI seasonally adjusted",
+      "CPI-W",
+      "Cleveland Fed CPI MoM",
+      "Core PCE Prices QoQ",
+      "Inflation Rate MoM NSA",
+      "Nonfarm Payrolls Private",
+      "Nonfarm Productivity QoQ",
+      "PCE Prices QoQ",
+      "PCE Prices ex Food, Energy & Housing MoM",
+      "PCE Prices ex Food, Energy & Housing QoQ",
+      "U6 Unemployment Rate",
+      "ADP Employment Change Weekly",
+      "Average Hourly Earnings YoY",
+      "Building Permits",
+      "Continuing Jobless Claims",
+      "Existing Home Sales",
+      "Housing Starts",
+      "ISM Manufacturing Employment",
+      "ISM Manufacturing New Orders",
+      "ISM Services Business Activity",
+      "ISM Services Employment",
+      "ISM Services New Orders",
+      "JOLTs Job Quits",
+      "Jobless Claims 4-week Average",
+      "Michigan 5 Year Inflation Expectations",
+      "Michigan Consumer Expectations",
+      "Michigan Current Conditions",
+      "NFIB Business Optimism Index",
+      "PPI",
+      "PPI Ex Food Energy and Trade Services MoM",
+      "PPI Ex Food Energy and Trade Services YoY",
+      "PPI Machinery Manufacturing",
+      "Retail Sales Ex Autos MoM",
+      "Retail Sales Ex Gas/Autos MoM"
+    ],
+    "CN": [
+      "GDP Growth Rate YTD YoY",
+      "Industrial Production YTD YoY",
+      "Loan Prime Rate 5Y",
+      "NBS General PMI",
+      "NBS Non Manufacturing PMI",
+      "Retail Sales YTD YoY"
+    ]
+  }
+}

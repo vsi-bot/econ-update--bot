@@ -67,7 +67,7 @@ jobs:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
       SHEETS_TOKEN: ${{ secrets.SHEETS_TOKEN }}
-      COUNTRIES: ID,US,CN,EU,JP
+      COUNTRIES: ID,US,CN,EU,JP,GB,CA,DE
       MIN_ALERT: SEDANG
       SEND_PREVIEW: "1"
       PREVIEW_HOUR_WIB: "7"
@@ -165,7 +165,7 @@ jobs:
         run: python calendar_bot.py
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          COUNTRIES: ID,US,CN,EU,JP
+          COUNTRIES: ID,US,CN,EU,JP,GB,CA,DE
           MIN_ALERT: SEDANG
           TEST_SEND: "1"
           TEST_MATCH: ${{ inputs.test_match }}
@@ -190,5 +190,5 @@ jobs:
         run: python tools/pratinjau_narasi.py
         env:
           JUDUL: ${{ inputs.judul }}
-          COUNTRIES: ID,US,CN,EU,JP
+          COUNTRIES: ID,US,CN,EU,JP,GB,CA,DE
           MIN_ALERT: SEDANG
