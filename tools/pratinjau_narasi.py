@@ -21,8 +21,33 @@ import calendar_bot as cb  # noqa: E402
 import narasi  # noqa: E402
 
 
+def daftar_judul(negara, now, days):
+    """Semua judul rilis negara tertentu (semua level) beserta importance TradingView dan levelnya."""
+    cb.COUNTRIES = negara
+    seen, cnt, info = set(), collections.Counter(), {}
+    for start in range(days, 0, -20):
+        try:
+            evs = cb.fetch_events(now - dt.timedelta(days=start - 20), back_days=20, fwd_days=0)
+        except Exception as ex:
+            print(f"Potongan {start} gagal: {ex}")
+            continue
+        for e in evs:
+            if e["id"] in seen:
+                continue
+            seen.add(e["id"])
+            k = (e.get("country"), e.get("title"))
+            cnt[k] += 1
+            info[k] = (e.get("importance"), cb.classify(e)[0], e.get("source") or "")
+    for k in sorted(cnt, key=lambda k: (k[0], -(info[k][0] if info[k][0] is not None else -9), k[1])):
+        imp, lv, src = info[k]
+        print(f"JUDUL|{k[0]}|{k[1]}|imp={imp}|{lv}|{cnt[k]}|{src}")
+    return 0
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
+    if os.getenv("JUDUL"):
+        return daftar_judul(os.getenv("JUDUL"), now, int(os.getenv("PRATINJAU_HARI", "400")))
     days = int(os.getenv("PRATINJAU_HARI", "400"))
     events, seen = [], set()
     for start in range(days, 0, -20):   # potongan 20 hari: kalender TradingView dipotong 2000 event

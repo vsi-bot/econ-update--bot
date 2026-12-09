@@ -39,6 +39,10 @@ on:
         required: false
         default: "7"
         type: string
+      judul:
+        description: "Pratinjau: daftar semua judul rilis negara ini, mis. JP,GB,CA (kosong = narasi)"
+        type: string
+        default: ""
       pratinjau:
         description: "Pratinjau narasi semua indikator ke data asli (tidak mengirim apa pun)"
         required: false
@@ -185,5 +189,6 @@ jobs:
       - name: Pratinjau narasi (tidak mengirim apa pun)
         run: python tools/pratinjau_narasi.py
         env:
+          JUDUL: ${{ inputs.judul }}
           COUNTRIES: ID,US,CN,EU,JP
           MIN_ALERT: SEDANG
