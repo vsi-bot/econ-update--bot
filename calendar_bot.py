@@ -121,6 +121,9 @@ def classify(ev):
     title = (ev.get("title") or "").lower()
     c = ev.get("country", "")
     tv_imp = ev.get("importance", -1)
+    # Keputusan FOMC di TradingView berjudul polos "Interest Rate" (tanpa kata 'fed'/'fomc')
+    if c == "US" and title.strip() in ("interest rate", "fed interest rate decision"):
+        return "TINGGI", "indikator kunci"
     for keys, level in RULES.get(c, []) + (RULES["*"] if c not in RULES else []):
         if any(k in title for k in keys):
             return level, "indikator kunci"

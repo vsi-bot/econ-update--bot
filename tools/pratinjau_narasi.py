@@ -70,6 +70,13 @@ def main():
         print(f"    {r['teks']}\n")
 
     print("=" * 100)
+    print("DAFTAR SERI (negara|judul|level|alasan|jumlah rilis|rilis terakhir|importance TV)")
+    for key, evs in sorted(series.items(), key=lambda kv: (kv[1][0].get("country"), kv[1][0].get("title"))):
+        ev = evs[-1]
+        lv, why = cb.classify(ev)
+        print(f"SERI|{ev.get('country')}|{ev.get('title')}|{lv}|{why}|{len(evs)}|{ev['date'][:10]}|"
+              f"{ev.get('importance')}")
+    print("=" * 100)
     print(f"Rilis diuji: {total} · error: {len(errors)}")
     print(f"Warna rilis terakhir per seri: {dict(kabar_count)}")
     print(f"Profil dipakai: {dict(profil_count.most_common())}")
