@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08 23:50 UTC",
+  "updated_at": "2026-12-09 12:06 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -159,8 +159,8 @@
       "source": "Indonesia",
       "group": "Konsumsi & aktivitas",
       "indicator": "Penjualan ritel (yoy)",
-      "period": "Sep. 2026",
-      "value": "0.6%",
+      "period": "Oct. 2026",
+      "value": "1.5%",
       "url": "https://www.bi.go.id"
     },
     {

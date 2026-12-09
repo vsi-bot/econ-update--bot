@@ -1,6 +1,6 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-08 23:50 UTC_
+_Update terakhir: 2026-12-09 12:06 UTC_
 
 ## Indonesia
 
@@ -23,7 +23,7 @@ _Update terakhir: 2026-12-08 23:50 UTC_
 |  | [Cadangan devisa](https://www.bi.go.id) | Nov. 2026 | US$147.9B |
 |  | [Transaksi berjalan (% GDP)](https://www.bi.go.id) | Q3 2026 | -0.5% |
 | Konsumsi & aktivitas | [Indeks keyakinan konsumen](https://www.bi.go.id) | Nov. 2026 | 119.7 |
-|  | [Penjualan ritel (yoy)](https://www.bi.go.id) | Sep. 2026 | 0.6% |
+|  | [Penjualan ritel (yoy)](https://www.bi.go.id) | Oct. 2026 | 1.5% |
 |  | [Penjualan mobil (yoy)](https://www.tradingview.com/economic-calendar/) | Nov. 2026 | 14.6% |
 |  | [Penjualan motor (yoy)](https://www.tradingview.com/economic-calendar/) | Nov. 2026 | 13.84% |
 
