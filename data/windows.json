@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T16:48:12Z",
+ "generated_at": "2026-12-10T23:55:34Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -146,6 +146,17 @@
     "GB Interest Rate Thu 19:00 WIB",
     "EU ECB Interest Rate Decision Thu 20:15 WIB",
     "US Initial Jobless Claims Thu 20:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-17T23:00:00Z",
+   "end": "2026-12-18T01:30:00Z",
+   "start_wib": "Jum, 18 Des 2026 06:00 WIB",
+   "end_wib": "Jum, 18 Des 2026 08:30 WIB",
+   "events": [
+    "JP Core Inflation Rate YoY Fri 06:30 WIB",
+    "JP Inflation Rate YoY Fri 06:30 WIB",
+    "kalender harian 07:00 WIB"
    ]
   }
  ]
