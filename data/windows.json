@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T15:02:02Z",
+ "generated_at": "2026-12-10T15:30:03Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,20 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-10T13:00:00Z",
-   "end": "2026-12-10T15:30:00Z",
-   "start_wib": "Kam, 10 Des 2026 20:00 WIB",
-   "end_wib": "Kam, 10 Des 2026 22:30 WIB",
-   "events": [
-    "US Core Inflation Rate MoM Thu 20:30 WIB",
-    "US Core Inflation Rate YoY Thu 20:30 WIB",
-    "US Inflation Rate MoM Thu 20:30 WIB",
-    "US CPI Thu 20:30 WIB",
-    "US Inflation Rate YoY Thu 20:30 WIB",
-    "US Initial Jobless Claims Thu 20:30 WIB"
-   ]
-  },
   {
    "start": "2026-12-10T23:55:00Z",
    "end": "2026-12-11T00:15:00Z",
