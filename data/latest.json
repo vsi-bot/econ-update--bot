@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-09 12:06 UTC",
+  "updated_at": "2026-12-10 03:48 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -186,7 +186,7 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Moneter",
       "indicator": "Fed Funds Rate - batas atas target (%)",
-      "period": "2026-12-08",
+      "period": "2026-12-09",
       "value": 4.0,
       "url": "https://fred.stlouisfed.org/series/DFEDTARU"
     },
@@ -240,7 +240,7 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "US Treasury 10 tahun (%)",
-      "period": "2026-12-07",
+      "period": "2026-12-08",
       "value": 5.01,
       "url": "https://fred.stlouisfed.org/series/DGS10"
     },
@@ -264,6 +264,20 @@
     }
   ],
   "news": [
+    {
+      "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "source": "The Fed",
+      "title": "Federal Reserve issues FOMC statement",
+      "date": "Wed, 9 Dec 2026 19:00:00 GMT",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
+    },
+    {
+      "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
+      "source": "The Fed",
+      "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+      "date": "Wed, 9 Dec 2026 19:00:00 GMT",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm"
+    },
     {
       "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm",
       "source": "The Fed",
@@ -354,20 +368,6 @@
       "title": "Federal Reserve announces the leadership and objectives of its task forces to advance the conduct of monetary policy",
       "date": "Thu, 9 Jul 2026 19:00:00 GMT",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260709a.htm"
-    },
-    {
-      "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260708a.htm",
-      "source": "The Fed",
-      "title": "Minutes of the Federal Open Market Committee, June 16-17, 2026",
-      "date": "Wed, 8 Jul 2026 18:00:00 GMT",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260708a.htm"
-    },
-    {
-      "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
-      "source": "The Fed",
-      "title": "Federal Reserve issues FOMC statement",
-      "date": "Wed, 17 Jun 2026 18:00:00 GMT",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm"
     }
   ]
 }
