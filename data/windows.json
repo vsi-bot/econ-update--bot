@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T13:00:52Z",
+ "generated_at": "2026-12-10T13:30:54Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -152,12 +152,14 @@
   },
   {
    "start": "2026-12-17T08:30:00Z",
-   "end": "2026-12-17T14:00:00Z",
+   "end": "2026-12-17T15:30:00Z",
    "start_wib": "Kam, 17 Des 2026 15:30 WIB",
-   "end_wib": "Kam, 17 Des 2026 21:00 WIB",
+   "end_wib": "Kam, 17 Des 2026 22:30 WIB",
    "events": [
     "DE Ifo Business Climate Thu 16:00 WIB",
-    "GB Interest Rate Thu 19:00 WIB"
+    "GB Interest Rate Thu 19:00 WIB",
+    "EU ECB Interest Rate Decision Thu 20:15 WIB",
+    "US Initial Jobless Claims Thu 20:30 WIB"
    ]
   }
  ]
