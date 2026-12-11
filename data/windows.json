@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T08:32:16Z",
+ "generated_at": "2026-12-11T23:50:33Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -149,6 +149,25 @@
     "JP Inflation Rate YoY Fri 06:30 WIB",
     "kalender harian 07:00 WIB",
     "JP Interest Rate Fri 09:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-18T14:30:00Z",
+   "end": "2026-12-18T17:00:00Z",
+   "start_wib": "Jum, 18 Des 2026 21:30 WIB",
+   "end_wib": "Sab, 19 Des 2026 00:00 WIB",
+   "events": [
+    "US Michigan Inflation Expectations Final Fri 22:00 WIB",
+    "US Michigan Consumer Sentiment Final Fri 22:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-18T23:55:00Z",
+   "end": "2026-12-19T00:15:00Z",
+   "start_wib": "Sab, 19 Des 2026 06:55 WIB",
+   "end_wib": "Sab, 19 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
    ]
   }
  ]
