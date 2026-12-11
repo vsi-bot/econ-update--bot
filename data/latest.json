@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10 03:48 UTC",
+  "updated_at": "2026-12-11 06:15 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -204,8 +204,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Inflasi",
       "indicator": "Inflasi CPI AS (% yoy)",
-      "period": "2026-10-01",
-      "value": 4.08,
+      "period": "2026-11-01",
+      "value": 3.73,
       "url": "https://fred.stlouisfed.org/series/CPIAUCSL"
     },
     {
@@ -240,8 +240,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "US Treasury 10 tahun (%)",
-      "period": "2026-12-08",
-      "value": 5.01,
+      "period": "2026-12-09",
+      "value": 4.92,
       "url": "https://fred.stlouisfed.org/series/DGS10"
     },
     {
