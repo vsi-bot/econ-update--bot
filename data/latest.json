@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11 06:15 UTC",
+  "updated_at": "2026-12-12 06:13 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -186,8 +186,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Moneter",
       "indicator": "Fed Funds Rate - batas atas target (%)",
-      "period": "2026-12-09",
-      "value": 4.0,
+      "period": "2026-12-11",
+      "value": 4.25,
       "url": "https://fred.stlouisfed.org/series/DFEDTARU"
     },
     {
@@ -240,8 +240,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "US Treasury 10 tahun (%)",
-      "period": "2026-12-09",
-      "value": 4.92,
+      "period": "2026-12-10",
+      "value": 4.93,
       "url": "https://fred.stlouisfed.org/series/DGS10"
     },
     {
