@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T23:50:31Z",
+ "generated_at": "2026-12-13T00:15:14Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,15 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-12T23:55:00Z",
-   "end": "2026-12-13T00:15:00Z",
-   "start_wib": "Min, 13 Des 2026 06:55 WIB",
-   "end_wib": "Min, 13 Des 2026 07:15 WIB",
-   "events": [
-    "kalender harian 07:00 WIB"
-   ]
-  },
   {
    "start": "2026-12-13T23:20:00Z",
    "end": "2026-12-14T01:50:00Z",
