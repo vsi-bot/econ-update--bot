@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T01:50:50Z",
+ "generated_at": "2026-12-14T02:21:51Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,16 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-13T23:20:00Z",
-   "end": "2026-12-14T02:20:50Z",
-   "start_wib": "Sen, 14 Des 2026 06:20 WIB",
-   "end_wib": "Sen, 14 Des 2026 09:20 WIB",
-   "events": [
-    "JP Tankan Large Manufacturers Index Mon 06:50 WIB",
-    "kalender harian 07:00 WIB"
-   ]
-  },
   {
    "start": "2026-12-14T13:00:00Z",
    "end": "2026-12-14T15:30:00Z",
