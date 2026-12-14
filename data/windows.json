@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T00:47:41Z",
+ "generated_at": "2026-12-14T01:17:41Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -163,11 +163,12 @@
   },
   {
    "start": "2026-12-20T23:55:00Z",
-   "end": "2026-12-21T00:15:00Z",
+   "end": "2026-12-21T03:00:00Z",
    "start_wib": "Sen, 21 Des 2026 06:55 WIB",
-   "end_wib": "Sen, 21 Des 2026 07:15 WIB",
+   "end_wib": "Sen, 21 Des 2026 10:00 WIB",
    "events": [
-    "kalender harian 07:00 WIB"
+    "kalender harian 07:00 WIB",
+    "CN Loan Prime Rate 1Y Mon 08:00 WIB"
    ]
   }
  ]
