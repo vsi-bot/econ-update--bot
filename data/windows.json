@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T09:56:59Z",
+ "generated_at": "2026-12-15T10:27:06Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -11,9 +11,9 @@
  "windows": [
   {
    "start": "2026-12-15T06:30:00Z",
-   "end": "2026-12-15T10:26:59Z",
+   "end": "2026-12-15T10:57:06Z",
    "start_wib": "Sel, 15 Des 2026 13:30 WIB",
-   "end_wib": "Sel, 15 Des 2026 17:26 WIB",
+   "end_wib": "Sel, 15 Des 2026 17:57 WIB",
    "events": [
     "CN Foreign Direct Investment (YTD) YoY Tue 14:00 WIB"
    ]
