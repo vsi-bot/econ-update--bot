@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T15:26:55Z",
+ "generated_at": "2026-12-15T15:30:04Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,18 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-15T13:00:00Z",
-   "end": "2026-12-15T15:30:00Z",
-   "start_wib": "Sel, 15 Des 2026 20:00 WIB",
-   "end_wib": "Sel, 15 Des 2026 22:30 WIB",
-   "events": [
-    "US Core PPI YoY Tue 20:30 WIB",
-    "US PPI MoM Tue 20:30 WIB",
-    "US PPI YoY Tue 20:30 WIB",
-    "US Core PPI MoM Tue 20:30 WIB"
-   ]
-  },
   {
    "start": "2026-12-15T23:20:00Z",
    "end": "2026-12-16T01:50:00Z",
