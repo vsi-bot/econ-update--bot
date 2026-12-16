@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T13:27:47Z",
+ "generated_at": "2026-12-16T13:58:27Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -116,6 +116,22 @@
    "end_wib": "Rab, 23 Des 2026 12:00 WIB",
    "events": [
     "ID M2 Money Supply YoY Wed 10:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-23T13:00:00Z",
+   "end": "2026-12-23T15:30:00Z",
+   "start_wib": "Rab, 23 Des 2026 20:00 WIB",
+   "end_wib": "Rab, 23 Des 2026 22:30 WIB",
+   "events": [
+    "US Personal Spending MoM Wed 20:30 WIB",
+    "US Core PCE Price Index YoY Wed 20:30 WIB",
+    "US PCE Price Index MoM Wed 20:30 WIB",
+    "US Core PCE Price Index MoM Wed 20:30 WIB",
+    "US PCE Price Index YoY Wed 20:30 WIB",
+    "US Personal Income MoM Wed 20:30 WIB",
+    "US GDP Growth Rate QoQ Final Wed 20:30 WIB",
+    "US Durable Goods Orders MoM Wed 20:30 WIB"
    ]
   }
  ]
