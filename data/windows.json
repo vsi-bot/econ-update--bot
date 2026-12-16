@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T09:25:57Z",
+ "generated_at": "2026-12-16T09:30:07Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,17 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-16T06:30:00Z",
-   "end": "2026-12-16T09:30:00Z",
-   "start_wib": "Rab, 16 Des 2026 13:30 WIB",
-   "end_wib": "Rab, 16 Des 2026 16:30 WIB",
-   "events": [
-    "GB Inflation Rate YoY Wed 14:00 WIB",
-    "ID Interest Rate Decision Wed 14:30 WIB",
-    "ID Loan Growth YoY Wed 14:30 WIB"
-   ]
-  },
   {
    "start": "2026-12-16T13:00:00Z",
    "end": "2026-12-16T15:30:00Z",
