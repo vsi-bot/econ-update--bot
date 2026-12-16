@@ -1,16 +1,16 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-15 19:53 UTC_
+_Update terakhir: 2026-12-16 11:57 UTC_
 
 ## Indonesia
 
 | Kelompok | Indikator | Periode | Nilai |
 |---|---|---|---|
-| Moneter | [BI-Rate](https://www.bi.go.id) | Nov. 2026 | 6% |
-|  | [Suku bunga Deposit Facility](https://www.bi.go.id) | Nov. 2026 | 5.25% |
-|  | [Suku bunga Lending Facility](https://www.bi.go.id) | Nov. 2026 | 6.75% |
+| Moneter | [BI-Rate](https://www.bi.go.id) | Dec. 2026 | 6.25% |
+|  | [Suku bunga Deposit Facility](https://www.bi.go.id) | Dec. 2026 | 5.5% |
+|  | [Suku bunga Lending Facility](https://www.bi.go.id) | Dec. 2026 | 7% |
 |  | [Uang beredar M2 (yoy)](https://www.tradingview.com/economic-calendar/) | Oct. 2026 | 9.3% |
-|  | [Pertumbuhan kredit (yoy)](https://www.bi.go.id) | Oct. 2026 | 13.21% |
+|  | [Pertumbuhan kredit (yoy)](https://www.bi.go.id) | Nov. 2026 | 13.79% |
 | Inflasi | [Inflasi (yoy)](https://www.bps.go.id/) | Nov. 2026 | 3.01% |
 |  | [Inflasi (mtm)](https://www.bps.go.id/) | Nov. 2026 | -0.04% |
 |  | [Inflasi inti (yoy)](https://www.bps.go.id/) | Nov. 2026 | 2.41% |
@@ -37,9 +37,9 @@ _Update terakhir: 2026-12-15 19:53 UTC_
 |  | [Core PCE AS (% yoy)](https://fred.stlouisfed.org/series/PCEPILFE) | 2026-10-01 | 3.26 |
 | Tenaga kerja | [Tingkat pengangguran AS (%)](https://fred.stlouisfed.org/series/UNRATE) | 2026-11-01 | 4.0 |
 | Pertumbuhan | [Pertumbuhan GDP riil AS (% qoq, annualized)](https://fred.stlouisfed.org/series/A191RL1Q225SBEA) | 2026-07-01 | 4.3 |
-| Pasar | [US Treasury 10 tahun (%)](https://fred.stlouisfed.org/series/DGS10) | 2026-12-11 | 4.88 |
+| Pasar | [US Treasury 10 tahun (%)](https://fred.stlouisfed.org/series/DGS10) | 2026-12-14 | 4.86 |
 |  | [Indeks dolar AS (broad)](https://fred.stlouisfed.org/series/DTWEXBGS) | 2026-12-11 | 125.16 |
-|  | [USD/IDR rata-rata bulanan (OECD via FRED)](https://fred.stlouisfed.org/series/CCUSMA02IDM618N) | 2026-10-01 | 17983.82 |
+|  | [USD/IDR rata-rata bulanan (OECD via FRED)](https://fred.stlouisfed.org/series/CCUSMA02IDM618N) | 2026-11-01 | 18209.24 |
 
 ## Rilis terbaru The Fed
 
