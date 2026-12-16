@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T01:46:53Z",
+ "generated_at": "2026-12-16T01:50:02Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,16 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-15T23:20:00Z",
-   "end": "2026-12-16T01:50:00Z",
-   "start_wib": "Rab, 16 Des 2026 06:20 WIB",
-   "end_wib": "Rab, 16 Des 2026 08:50 WIB",
-   "events": [
-    "JP Balance of Trade Wed 06:50 WIB",
-    "kalender harian 07:00 WIB"
-   ]
-  },
   {
    "start": "2026-12-16T06:30:00Z",
    "end": "2026-12-16T09:30:00Z",
