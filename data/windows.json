@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T15:46:29Z",
+ "generated_at": "2026-12-16T17:07:41Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -121,6 +121,15 @@
     "US Personal Income MoM Wed 20:30 WIB",
     "US GDP Growth Rate QoQ Final Wed 20:30 WIB",
     "US Durable Goods Orders MoM Wed 20:30 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-23T23:55:00Z",
+   "end": "2026-12-24T00:15:00Z",
+   "start_wib": "Kam, 24 Des 2026 06:55 WIB",
+   "end_wib": "Kam, 24 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
    ]
   }
  ]
