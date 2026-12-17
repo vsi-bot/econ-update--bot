@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T13:02:32Z",
+ "generated_at": "2026-12-17T13:32:38Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -121,6 +121,15 @@
    "end_wib": "Kam, 24 Des 2026 07:15 WIB",
    "events": [
     "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-24T13:00:00Z",
+   "end": "2026-12-24T15:30:00Z",
+   "start_wib": "Kam, 24 Des 2026 20:00 WIB",
+   "end_wib": "Kam, 24 Des 2026 22:30 WIB",
+   "events": [
+    "US Initial Jobless Claims Thu 20:30 WIB"
    ]
   }
  ]
