@@ -1,6 +1,6 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-16 21:26 UTC_
+_Update terakhir: 2026-12-17 06:44 UTC_
 
 ## Indonesia
 
