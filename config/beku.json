@@ -1,25 +1,40 @@
 {
-  "_catatan": "Seri yang DIBEKUKAN dari Discord: tidak dikirim, tidak masuk jadwal harian, tidak membuka jendela pantau. Data rilisnya tetap dicatat ke Google Sheets. Judul ditulis tanpa akhiran tahap rilis (Prel, Adv, 2nd Est, Final, Revised, Flash). Sumber: Sheet 'Daftar Indikator Calendar Bot', kolom Keputusan = Hapus (9 Des 2026).",
+  "_catatan": "Seri yang DIBEKUKAN dari Discord: tidak dikirim, tidak masuk jadwal harian, tidak membuka jendela pantau. Data rilisnya tetap dicatat ke Google Sheets. Akhiran tahap rilis (Prel, Adv, 2nd Est, Final, Revised, Flash) diabaikan saat dicocokkan. Sumber: Sheet 'Daftar Indikator Calendar Bot', kolom Keputusan = Bekukan (18 Des 2026).",
   "beku": {
     "ID": [
-      "LSEG/Ipsos Primary Consumer Sentiment Index"
+      "Full Year GDP Growth",
+      "GDP Growth Rate QoQ",
+      "Inflation Rate MoM",
+      "LSEG/Ipsos Primary Consumer Sentiment Index",
+      "M2 Money Supply YoY",
+      "Overall Comprehensive Risk"
     ],
     "US": [
+      "CPI",
       "CPI seasonally adjusted",
       "CPI-W",
       "Cleveland Fed CPI MoM",
-      "Core PCE Prices QoQ",
+      "Core Inflation Rate MoM",
+      "Core PCE Price Index MoM",
+      "Core PCE Prices QoQ 2nd Est",
+      "GDP Growth Rate YoY Adv",
+      "Inflation Rate MoM",
       "Inflation Rate MoM NSA",
       "Nonfarm Payrolls Private",
-      "Nonfarm Productivity QoQ",
-      "PCE Prices QoQ",
+      "Nonfarm Productivity QoQ Prel",
+      "PCE Price Index MoM",
+      "PCE Price Index YoY",
+      "PCE Prices QoQ 2nd Est",
       "PCE Prices ex Food, Energy & Housing MoM",
-      "PCE Prices ex Food, Energy & Housing QoQ",
+      "PCE Prices ex Food, Energy & Housing QoQ 2nd Est",
       "U6 Unemployment Rate",
       "ADP Employment Change Weekly",
+      "Average Hourly Earnings MoM",
       "Average Hourly Earnings YoY",
-      "Building Permits",
+      "Building Permits Prel",
       "Continuing Jobless Claims",
+      "Core PPI YoY",
+      "Durable Goods Orders MoM",
       "Existing Home Sales",
       "Housing Starts",
       "ISM Manufacturing Employment",
@@ -27,26 +42,49 @@
       "ISM Services Business Activity",
       "ISM Services Employment",
       "ISM Services New Orders",
+      "ISM Services PMI",
+      "ISM Services Prices",
       "JOLTs Job Quits",
       "Jobless Claims 4-week Average",
-      "Michigan 5 Year Inflation Expectations",
-      "Michigan Consumer Expectations",
-      "Michigan Current Conditions",
+      "Michigan 5 Year Inflation Expectations Prel",
+      "Michigan Consumer Expectations Prel",
+      "Michigan Current Conditions Prel",
       "NFIB Business Optimism Index",
       "PPI",
       "PPI Ex Food Energy and Trade Services MoM",
       "PPI Ex Food Energy and Trade Services YoY",
       "PPI Machinery Manufacturing",
+      "Personal Income MoM",
       "Retail Sales Ex Autos MoM",
-      "Retail Sales Ex Gas/Autos MoM"
+      "Retail Sales Ex Gas/Autos MoM",
+      "Retail Sales YoY"
     ],
     "CN": [
+      "Foreign Direct Investment (YTD) YoY",
+      "GDP Growth Rate QoQ",
       "GDP Growth Rate YTD YoY",
       "Industrial Production YTD YoY",
+      "Inflation Rate MoM",
       "Loan Prime Rate 5Y",
       "NBS General PMI",
       "NBS Non Manufacturing PMI",
       "Retail Sales YTD YoY"
+    ],
+    "JP": [
+      "Core Inflation Rate YoY",
+      "Tokyo Core CPI YoY",
+      "GDP Growth Rate QoQ Prel"
+    ],
+    "GB": [
+      "GDP Growth Rate QoQ Prel"
+    ],
+    "CA": [
+      "Interest Rate",
+      "Inflation Rate YoY"
+    ],
+    "DE": [
+      "Inflation Rate YoY Prel",
+      "GDP Growth Rate QoQ Flash"
     ]
   }
 }
