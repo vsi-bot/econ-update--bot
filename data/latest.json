@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17 18:07 UTC",
+  "updated_at": "2026-12-18 05:58 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -240,8 +240,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "US Treasury 10 tahun (%)",
-      "period": "2026-12-15",
-      "value": 4.84,
+      "period": "2026-12-16",
+      "value": 4.9,
       "url": "https://fred.stlouisfed.org/series/DGS10"
     },
     {
