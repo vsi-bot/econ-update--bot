@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18 17:55 UTC",
+  "updated_at": "2026-12-21 06:33 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -186,7 +186,7 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Moneter",
       "indicator": "Fed Funds Rate - batas atas target (%)",
-      "period": "2026-12-18",
+      "period": "2026-12-20",
       "value": 4.25,
       "url": "https://fred.stlouisfed.org/series/DFEDTARU"
     },
@@ -209,15 +209,6 @@
       "url": "https://fred.stlouisfed.org/series/CPIAUCSL"
     },
     {
-      "key": "FRED:PCEPILFE",
-      "source": "Amerika Serikat (FRED)",
-      "group": "Inflasi",
-      "indicator": "Core PCE AS (% yoy)",
-      "period": "2026-10-01",
-      "value": 3.26,
-      "url": "https://fred.stlouisfed.org/series/PCEPILFE"
-    },
-    {
       "key": "FRED:UNRATE",
       "source": "Amerika Serikat (FRED)",
       "group": "Tenaga kerja",
@@ -227,21 +218,12 @@
       "url": "https://fred.stlouisfed.org/series/UNRATE"
     },
     {
-      "key": "FRED:A191RL1Q225SBEA",
-      "source": "Amerika Serikat (FRED)",
-      "group": "Pertumbuhan",
-      "indicator": "Pertumbuhan GDP riil AS (% qoq, annualized)",
-      "period": "2026-07-01",
-      "value": 4.3,
-      "url": "https://fred.stlouisfed.org/series/A191RL1Q225SBEA"
-    },
-    {
       "key": "FRED:DGS10",
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "US Treasury 10 tahun (%)",
-      "period": "2026-12-16",
-      "value": 4.9,
+      "period": "2026-12-17",
+      "value": 4.99,
       "url": "https://fred.stlouisfed.org/series/DGS10"
     },
     {
@@ -252,15 +234,6 @@
       "period": "2026-12-11",
       "value": 125.16,
       "url": "https://fred.stlouisfed.org/series/DTWEXBGS"
-    },
-    {
-      "key": "FRED:CCUSMA02IDM618N",
-      "source": "Amerika Serikat (FRED)",
-      "group": "Pasar",
-      "indicator": "USD/IDR rata-rata bulanan (OECD via FRED)",
-      "period": "2026-11-01",
-      "value": 18209.24,
-      "url": "https://fred.stlouisfed.org/series/CCUSMA02IDM618N"
     }
   ],
   "news": [
