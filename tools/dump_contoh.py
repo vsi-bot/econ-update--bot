@@ -38,3 +38,9 @@ for nama, (c, t) in {"bi_rate": ("ID", "Interest Rate Decision"), "nfp": ("US", 
     paket[nama] = out
 os.makedirs("out", exist_ok=True)
 json.dump({"dibuat": now.isoformat(), "paket": paket}, open("out/contoh.json", "w"), default=str, ensure_ascii=False)
+
+# Cetak ke log (artifact tidak bisa diunduh dari lingkungan uji)
+import base64, gzip  # noqa: E402
+raw = base64.b64encode(gzip.compress(open("out/contoh.json", "rb").read())).decode()
+for i in range(0, len(raw), 4000):
+    print(f"B64|{i // 4000:05d}|{raw[i:i + 4000]}")
