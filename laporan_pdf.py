@@ -153,13 +153,23 @@ def ada_grafik(ev, riwayat):
     return len(seri) >= 2, sum(1 for e in seri if _num(e.get("forecast"))) >= 2
 
 
+def _x(e):
+    """Posisi titik di sumbu waktu: bulan periode data (data November -> November), bukan bulan rilis.
+    Data mingguan/harian dan periode yang bukan bulan memakai tanggal rilis."""
+    per = narasi.periode(e) or ""
+    for i, nama in enumerate(narasi.BULAN, 1):
+        if per.startswith(nama + " ") and per.split()[-1].isdigit():
+            return dt.datetime(int(per.split()[-1]), i, 15)
+    return _dt(e).replace(tzinfo=None)
+
+
 def grafik_svg(ev, riwayat, w, h):
     """Garis merah Victoria (actual) + garis putus-putus abu-abu (proyeksi, bila ada).
     Tanpa bingkai, tanpa fill, tanpa gridline."""
     seri = _seri(ev, riwayat)
-    xs = [_dt(e).replace(tzinfo=None) for e in seri]
+    xs = [_x(e) for e in seri]
     ys = [e["actual"] for e in seri]
-    fx = [_dt(e).replace(tzinfo=None) for e in seri if _num(e.get("forecast"))]
+    fx = [_x(e) for e in seri if _num(e.get("forecast"))]
     fy = [e["forecast"] for e in seri if _num(e.get("forecast"))]
     ada_proyeksi = len(fy) >= 2
     rate = narasi.cari_profil(ev).jenis == "rate"
@@ -185,10 +195,13 @@ def grafik_svg(ev, riwayat, w, h):
     jarak = (y1 - y0) * 0.07          # label sumbu-y tidak boleh mepet ke label tanggal di bawah
     ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([t for t in tick if y0 + jarak <= t <= y1 - jarak / 2]))
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(_fmt_sumbu(ev)))
-    ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
+    ax.xaxis.set_major_locator(mdates.MonthLocator())          # label per bulan, ditulis vertikal
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
         lambda v, _p: (lambda d: f"{BLN[d.month - 1]} {d.year % 100:02d}")(mdates.num2date(v))))
     ax.set_xlim(xs[0] - dt.timedelta(days=8), xs[-1] + dt.timedelta(days=8))
+    for t in ax.get_xticklabels():
+        t.set_rotation(90)
+        t.set_fontsize(5.8)
     # nilai terakhir ditulis di kanan titik akhir, di luar jalur garis
     label = ax.annotate(narasi.nilai(ev, ys[-1]), (xs[-1], ys[-1]), xytext=(4, 0), textcoords="offset points",
                         ha="left", va="center", fontsize=6.8, color=MERAH, fontweight="semibold", zorder=5,
