@@ -17,8 +17,8 @@ def redact(p, rect, teks=True, grafis=False):
 
 
 out.insert_pdf(src, from_page=0, to_page=0)
-redact(out[0], (0, 168, 540, 761), grafis=True)        # contoh isi
-redact(out[0], (395, 140, 532, 157))                    # tanggal
+redact(out[0], (0, 109, 540, 761), grafis=True)        # contoh isi
+redact(out[0], (385, 80, 530, 98))                      # tanggal
 out.insert_pdf(src, from_page=1, to_page=1)
 for a in list(out[1].links()):
     out[1].delete_link(a)

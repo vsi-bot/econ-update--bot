@@ -331,6 +331,38 @@ ROTASI["rate_id_longgar"] = ("Dana berpotensi masuk ke SBN tenor panjang serta s
 ROTASI["rate_cn_longgar"] = ROTASI["cn_naik"]
 ROTASI["rate_cn_ketat"] = ROTASI["cn_turun"]
 
+# Potensi arah tiap aset untuk skenario rotasi di atas. +1 = berpotensi naik, -1 = berpotensi turun.
+POTENSI = {
+    "us_kuat": [("Dolar AS", 1), ("Yield UST", 1), ("Emas", -1), ("Saham teknologi", -1), ("Rupiah", -1),
+                ("Harga SBN", -1)],
+    "us_lemah": [("Dolar AS", -1), ("Yield UST", -1), ("Emas", 1), ("Saham teknologi", 1), ("Rupiah", 1),
+                 ("Harga SBN", 1)],
+    "us_inflasi": [("Dolar AS", 1), ("Yield UST", 1), ("Emas", -1), ("Saham energi", 1), ("Rupiah", -1),
+                   ("Harga SBN", -1)],
+    "us_disinflasi": [("Dolar AS", -1), ("Yield UST", -1), ("Emas", 1), ("Saham teknologi", 1), ("Rupiah", 1),
+                      ("Harga SBN", 1)],
+    "us_tumbuh": [("Dolar AS", 1), ("Yield UST", 1), ("Saham siklikal", 1), ("Emas", -1)],
+    "us_melambat": [("Yield UST", -1), ("Emas", 1), ("Saham defensif", 1), ("Saham siklikal", -1)],
+    "cn_naik": [("Komoditas industri", 1), ("Saham komoditas RI", 1), ("Mata uang Asia", 1), ("Rupiah", 1)],
+    "cn_turun": [("Komoditas industri", -1), ("Saham komoditas RI", -1), ("Emas", 1), ("Rupiah", -1)],
+    "id_ketat": [("Rupiah", 1), ("Harga SBN", -1), ("Saham konsumsi", -1), ("SRBI & deposito", 1)],
+    "id_longgar": [("Harga SBN", 1), ("Saham perbankan", 1), ("Saham properti", 1), ("Saham konsumsi", 1)],
+    "id_tumbuh": [("IHSG", 1), ("Saham perbankan", 1), ("Saham konsumsi", 1)],
+    "id_melambat": [("IHSG", -1), ("Harga SBN", 1), ("Saham defensif", 1)],
+    "id_eksternal_naik": [("Rupiah", 1), ("Harga SBN", 1), ("Saham eksportir komoditas", 1)],
+    "id_eksternal_turun": [("Rupiah", -1), ("Harga SBN", -1), ("Emiten berpendapatan dolar", 1)],
+    "id_konsumsi_naik": [("Saham ritel", 1), ("Saham konsumsi", 1), ("Saham otomotif", 1)],
+    "id_konsumsi_turun": [("Saham ritel", -1), ("Saham konsumsi pokok", 1), ("Harga SBN", 1)],
+    "jp_longgar": [("Yen", -1), ("Aset berisiko global", 1)],
+    "rate_us_ketat": [("Dolar AS", 1), ("Yield UST", 1), ("Emas", -1), ("Saham teknologi", -1), ("Rupiah", -1)],
+    "rate_us_longgar": [("Dolar AS", -1), ("Emas", 1), ("Saham teknologi", 1), ("Rupiah", 1), ("Harga SBN", 1)],
+    "rate_id_ketat": [("Rupiah", 1), ("Harga SBN", -1), ("Saham perbankan", -1), ("Saham properti", -1)],
+    "rate_id_longgar": [("Harga SBN", 1), ("Saham perbankan", 1), ("Saham properti", 1), ("Rupiah", -1)],
+    "rate_jp_ketat": [("Yen", 1), ("Aset berisiko global", -1), ("IHSG & SBN", -1)],
+}
+POTENSI["rate_cn_longgar"] = POTENSI["cn_naik"]
+POTENSI["rate_cn_ketat"] = POTENSI["cn_turun"]
+
 # profil -> (rotasi bila actual di atas pembanding, rotasi bila di bawah)
 _ROTASI_PROFIL = {}
 for _ids, _pair in (
@@ -1300,9 +1332,11 @@ def _narasi_rate(ev, prof, hist):
         template = (_RATE_KETAT if s > 0 else _RATE_LONGGAR).get(bank)
         if template:
             bag["dampak"] = _ringkas(template.replace("{s}", sj))
-        rot = ROTASI.get(f"rate_{bank.lower()}_{'ketat' if s > 0 else 'longgar'}")
+        kunci = f"rate_{bank.lower()}_{'ketat' if s > 0 else 'longgar'}"
+        rot = ROTASI.get(kunci)
         if rot:
             bag["rotasi"] = rot
+            bag["rotasi_kunci"] = kunci
         id_text = _RATE_ID.get(bank, ("", ""))[0 if s > 0 else 1]
         if id_text:
             bag["indonesia"] = id_text
@@ -1362,6 +1396,7 @@ def susun(ev, hist=None):
             rot = _ROTASI_PROFIL.get(prof.id, ("", ""))[0 if arah > 0 else 1]
             if rot:
                 bag["rotasi"] = ROTASI[rot]
+                bag["rotasi_kunci"] = rot
             id_text = prof.id_naik if arah > 0 else prof.id_turun
             if id_text and ev.get("country") != "ID":
                 bag["indonesia"] = id_text

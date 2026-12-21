@@ -8,13 +8,20 @@ nomor halaman.
   buat_pdf(paket, keluar)   paket = [{"event": ev, "riwayat": [...], "berikut": "Jum, 08 Jan 2027 20:30 WIB"}, ...]
                             semua event dalam satu paket dirilis pada jam yang sama.
 
-Isi dibentuk sebagai HTML lalu dicetak Chromium (Playwright) ke PDF transparan, kemudian ditumpuk ke latar
-template dengan PyMuPDF. Sebelum dan sesudah dicetak, tata letak diperiksa: tidak boleh ada teks atau grafik
-yang saling menimpa atau keluar dari area konten. Kalau gagal, PDF tidak dibuat (raise TataLetakError).
+Cara kerja:
+1. Tiap indikator punya tiga versi narasi: lengkap, ringkas, padat. Semuanya diukur di Chromium.
+2. Dipilih versi terpanjang yang muat di samping grafik (tinggi maks GRAFIK_MAKS). Tinggi grafik lalu
+   disamakan dengan tinggi narasi, jadi grafik dan narasi selalu sejajar rata bawah: narasi pendek ->
+   grafik standar, narasi panjang -> grafik ikut membesar.
+3. HTML akhir dicetak Chromium ke PDF transparan dan ditumpuk ke latar template (PyMuPDF).
+4. Sebelum dan sesudah dicetak tata letak diperiksa: tidak boleh ada teks/grafik yang saling menimpa atau
+   keluar area konten. Kalau gagal, raise TataLetakError dan PDF tidak dibuat.
 """
 import datetime as dt
 import html
 import io
+import json
+import math
 import re
 import statistics
 import tempfile
@@ -40,9 +47,13 @@ GARIS_JUDUL = "#FF5050"
 ABU = "#8C8C8C"
 
 W, H = 540, 780                     # ukuran halaman template (pt)
-ATAS_P1, ATAS_LANJUT, BAWAH = 176, 114, 32
+ATAS_P1, ATAS_LANJUT, BAWAH = 116, 114, 32
 KIRI, KANAN = 18, 18
-GRAFIK_W, GRAFIK_H = 206, 132
+LEBAR = W - KIRI - KANAN
+GRAFIK_W, CELAH = 212, 13
+NARASI_W = LEBAR - GRAFIK_W - CELAH
+GRAFIK_MIN, GRAFIK_MAKS = 150, 300  # tinggi kolom grafik (termasuk keterangan sumber), pt
+KET_H = {True: 21, False: 12}       # tinggi keterangan di bawah grafik: dengan / tanpa legenda
 
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
          "November", "Desember"]
@@ -51,6 +62,7 @@ HARI = {"Sen": "Senin", "Sel": "Selasa", "Rab": "Rabu", "Kam": "Kamis", "Jum": "
         "Min": "Minggu"}
 NEGARA = {"US": "Amerika Serikat", "ID": "Indonesia", "CN": "China", "EU": "Kawasan Euro", "JP": "Jepang",
           "GB": "Inggris", "CA": "Kanada", "DE": "Jerman", "FR": "Prancis", "IT": "Italia"}
+BANK_SINGKAT = {"US": "Fed", "ID": "BI", "JP": "BoJ", "EU": "ECB", "GB": "BoE", "CA": "BoC", "CN": "PBoC"}
 
 
 class TataLetakError(RuntimeError):
@@ -67,6 +79,46 @@ def _num(v):
 
 def _e(s):
     return html.escape(s or "", quote=False)
+
+
+# ================================================================ bendera (SVG sederhana, tanpa file luar)
+def _bendera(c):
+    garis_us = "".join(f'<rect y="{i * 11 / 13:.3f}" width="16" height="{11 / 13 + 0.02:.3f}" '
+                       f'fill="{"#B22234" if i % 2 == 0 else "#fff"}"/>' for i in range(13))
+    bintang_us = "".join(f'<circle cx="{0.9 + x * 1.3:.2f}" cy="{0.75 + y * 1.1:.2f}" r="0.27" fill="#fff"/>'
+                         for x in range(5) for y in range(5))
+    bintang_eu = "".join(f'<circle cx="{8 + 3.3 * math.cos(i * math.pi / 6):.2f}" '
+                         f'cy="{5.5 + 3.3 * math.sin(i * math.pi / 6):.2f}" r="0.45" fill="#FFCC00"/>'
+                         for i in range(12))
+    isi = {
+        "ID": '<rect width="16" height="5.5" fill="#E70011"/><rect y="5.5" width="16" height="5.5" fill="#fff"/>',
+        "US": garis_us + '<rect width="7" height="5.92" fill="#3C3B6E"/>' + bintang_us,
+        "CN": '<rect width="16" height="11" fill="#DE2910"/>'
+              '<path fill="#FFDE00" d="M3.2 1.2 3.8 3 5.6 3 4.1 4.1 4.7 5.9 3.2 4.8 1.7 5.9 2.3 4.1 0.8 3 2.6 3Z"/>'
+              + "".join(f'<circle cx="{x}" cy="{y}" r="0.45" fill="#FFDE00"/>'
+                        for x, y in ((6.4, 1.2), (7.4, 2.3), (7.4, 3.8), (6.4, 4.9))),
+        "EU": '<rect width="16" height="11" fill="#003399"/>' + bintang_eu,
+        "JP": '<rect width="16" height="11" fill="#fff"/><circle cx="8" cy="5.5" r="3.2" fill="#BC002D"/>',
+        "GB": '<rect width="16" height="11" fill="#012169"/>'
+              '<path d="M0 0L16 11M16 0L0 11" stroke="#fff" stroke-width="2.2"/>'
+              '<path d="M0 0L16 11M16 0L0 11" stroke="#C8102E" stroke-width="0.8"/>'
+              '<path d="M8 0V11M0 5.5H16" stroke="#fff" stroke-width="3.2"/>'
+              '<path d="M8 0V11M0 5.5H16" stroke="#C8102E" stroke-width="1.8"/>',
+        "CA": '<rect width="16" height="11" fill="#fff"/><rect width="4" height="11" fill="#D80621"/>'
+              '<rect x="12" width="4" height="11" fill="#D80621"/>'
+              '<path fill="#D80621" d="M8 2 8.7 3.6 9.9 3.2 9.4 5 10.6 5.4 9.7 6.3 10 7.4 8.4 7.1 8.3 9 7.7 9 '
+              '7.6 7.1 6 7.4 6.3 6.3 5.4 5.4 6.6 5 6.1 3.2 7.3 3.6Z"/>',
+        "DE": '<rect width="16" height="3.67" fill="#000"/><rect y="3.67" width="16" height="3.67" fill="#DD0000"/>'
+              '<rect y="7.33" width="16" height="3.67" fill="#FFCE00"/>',
+        "FR": '<rect width="5.33" height="11" fill="#002395"/><rect x="5.33" width="5.34" height="11" fill="#fff"/>'
+              '<rect x="10.67" width="5.33" height="11" fill="#ED2939"/>',
+        "IT": '<rect width="5.33" height="11" fill="#009246"/><rect x="5.33" width="5.34" height="11" fill="#fff"/>'
+              '<rect x="10.67" width="5.33" height="11" fill="#CE2B37"/>',
+    }.get(c)
+    if not isi:
+        return ""
+    return (f'<svg class="flag" viewBox="0 0 16 11">{isi}'
+            f'<rect width="16" height="11" fill="none" stroke="#BDBDBD" stroke-width="0.4"/></svg>')
 
 
 # ================================================================ grafik
@@ -90,13 +142,22 @@ def _fmt_sumbu(ev):
     return f
 
 
-def grafik_svg(ev, riwayat, w=GRAFIK_W, h=GRAFIK_H):
-    """Garis merah Victoria (actual), garis putus-putus abu-abu (proyeksi, bila ada). Tanpa bingkai, tanpa fill."""
+def _seri(ev, riwayat):
     seri = [e for e in narasi.per_periode(riwayat) if _num(e.get("actual"))]
     akhir = _dt(ev)
-    seri = [e for e in seri if (akhir - _dt(e)).days <= 731]
-    if len(seri) < 2:
-        return None, False
+    return [e for e in seri if (akhir - _dt(e)).days <= 731]
+
+
+def ada_grafik(ev, riwayat):
+    """(ada grafik, ada garis proyeksi)"""
+    seri = _seri(ev, riwayat)
+    return len(seri) >= 2, sum(1 for e in seri if _num(e.get("forecast"))) >= 2
+
+
+def grafik_svg(ev, riwayat, w, h):
+    """Garis merah Victoria (actual) + garis putus-putus abu-abu (proyeksi, bila ada).
+    Tanpa bingkai, tanpa fill, tanpa gridline."""
+    seri = _seri(ev, riwayat)
     xs = [_dt(e).replace(tzinfo=None) for e in seri]
     ys = [e["actual"] for e in seri]
     fx = [_dt(e).replace(tzinfo=None) for e in seri if _num(e.get("forecast"))]
@@ -112,41 +173,38 @@ def grafik_svg(ev, riwayat, w=GRAFIK_W, h=GRAFIK_H):
         ax.plot(fx, fy, color=ABU, lw=0.9, ls=(0, (3, 2)), zorder=2, **gaya)
     ax.plot(xs, ys, color=MERAH, lw=1.5, zorder=3, solid_joinstyle="round", **gaya)
     ax.plot([xs[-1]], [ys[-1]], "o", color=MERAH, ms=3.2, zorder=4)
-    lo, hi = min(ys + fy), max(ys + fy)
-    pad = (hi - lo) * 0.18 or abs(hi) * 0.1 or 1
-    ax.set_ylim(lo - pad, hi + pad * 1.6)
-    if lo < 0 < hi:
-        ax.axhline(0, color="#BDBDBD", lw=0.6, zorder=1)
+    semua = ys + (fy if ada_proyeksi else [])
+    lo, hi = min(semua), max(semua)
+    pad = (hi - lo) * 0.12 or abs(hi) * 0.1 or 1
+    ax.set_ylim(lo - pad, hi + pad)
     for s in ax.spines.values():
         s.set_visible(False)
-    ax.grid(axis="y", color="#E3E3E3", lw=0.5)
-    ax.set_axisbelow(True)
+    ax.grid(False)
     ax.tick_params(length=0, labelsize=6.3, colors="#555555", pad=2)
-    ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
+    ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(max(3, min(7, int(h / 38)))))
     ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(_fmt_sumbu(ev)))
     ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
         lambda v, _p: (lambda d: f"{BLN[d.month - 1]} {d.year % 100:02d}")(mdates.num2date(v))))
     ax.set_xlim(xs[0] - dt.timedelta(days=8), xs[-1] + dt.timedelta(days=8))
-    # label nilai terakhir, di atas titik, rata kanan supaya tidak keluar bingkai
+    # nilai terakhir ditulis di kanan titik akhir, di luar jalur garis
     label = ax.annotate(narasi.nilai(ev, ys[-1]), (xs[-1], ys[-1]), xytext=(4, 0), textcoords="offset points",
                         ha="left", va="center", fontsize=6.8, color=MERAH, fontweight="semibold", zorder=5,
                         annotation_clip=False)
-    # area plot menyesuaikan lebar label sumbu
     fig.canvas.draw()
     r = fig.canvas.get_renderer()
     lebar_y = max(t.get_window_extent(r).width for t in ax.get_yticklabels() if t.get_text()) / fig.dpi * 72
     tinggi_x = max(t.get_window_extent(r).height for t in ax.get_xticklabels() if t.get_text()) / fig.dpi * 72
     lebar_label = label.get_window_extent(r).width / fig.dpi * 72 + 6
     ax.set_position([(lebar_y + 4) / w, (tinggi_x + 4) / h, 1 - (lebar_y + 6 + lebar_label) / w,
-                     1 - (tinggi_x + 6) / h])
+                     1 - (tinggi_x + 9) / h])
     buf = io.StringIO()
     fig.savefig(buf, format="svg", transparent=True)
     plt.close(fig)
     svg = buf.getvalue()
     svg = svg[svg.index("<svg"):]
     svg = re.sub(r'width="[^"]+" height="[^"]+"', f'width="{w}pt" height="{h}pt"', svg, count=1)
-    return svg, ada_proyeksi
+    return svg.replace("<svg ", '<svg class="chart" ', 1)
 
 
 # ================================================================ narasi
@@ -181,8 +239,12 @@ def _klausa(teks):
 
 
 def _inti(klausa):
-    """Bagian pertama klausa dampak, sebelum koma/titik koma pertama."""
+    """Bagian pertama klausa, sebelum koma/titik koma pertama."""
     return re.split(r"[,;]", klausa, maxsplit=1)[0].strip()
+
+
+def _kalimat1(teks):
+    return re.split(r"(?<=\.)\s+(?=[A-Z])", teks.strip(), maxsplit=1)[0]
 
 
 def _jadwal(berikut):
@@ -215,19 +277,18 @@ def _konteks(ev, riwayat):
     f = ev.get("forecast")
     if _num(f) and ev["actual"] != f:
         lalu = [abs(e["actual"] - e["forecast"]) for e in tahun[:-1] if _num(e.get("forecast"))]
-        kejut = abs(ev["actual"] - f)
-        if len(lalu) >= 5 and kejut > max(lalu):
+        if len(lalu) >= 5 and abs(ev["actual"] - f) > max(lalu):
             out.append("Selisih terhadap proyeksi kali ini menjadi yang terbesar dalam setahun terakhir.")
-        elif len(lalu) >= 5 and kejut < statistics.median(lalu):
-            out.append("Selisihnya terhadap proyeksi relatif kecil dibanding rilis-rilis sebelumnya.")
     return " ".join(out)
 
 
-def _skenario(ev, berikut):
-    """Paragraf 'yang perlu dicermati': jadwal rilis berikutnya + dua arah kemungkinan."""
+def _skenario(ev, berikut, singkat=False):
+    """'Yang perlu dicermati': jadwal rilis berikutnya + dua arah kemungkinan."""
     prof = narasi.cari_profil(ev)
     jadwal = _jadwal(berikut)
     awal = f"Rilis berikutnya dijadwalkan pada {jadwal}." if jadwal else ""
+    if singkat:
+        return awal
     if prof.jenis == "rate":
         bank = prof.bank or ev.get("country")
         ketat, longgar = narasi._RATE_KETAT.get(bank), narasi._RATE_LONGGAR.get(bank)
@@ -236,36 +297,68 @@ def _skenario(ev, berikut):
         siapa = narasi._BANK.get(bank, "bank sentral")
         k = _inti(_klausa(narasi._ringkas(ketat.replace("{s}", "").strip())))
         lg = _inti(_klausa(narasi._ringkas(longgar.replace("{s}", "").strip())))
-        return (f"{awal} Pasar diperkirakan mencermati panduan {siapa} soal arah suku bunga. Bila sinyalnya "
-                f"cenderung mengetatkan, langkah tersebut {k}; sebaliknya bila mengarah ke pelonggaran, "
-                f"langkah tersebut {lg}.").strip()
+        return (f"{awal} Pasar diperkirakan mencermati panduan {siapa} soal arah suku bunga: sinyal pengetatan "
+                f"{k}, sedangkan sinyal pelonggaran {lg}.").strip()
     naik, turun = prof.naik, prof.turun
     if not (naik and turun):
         return awal
-    vs = "dari perkiraan"
-    kn = _inti(_klausa(narasi._dampak(naik, ev, vs)))
-    kt = _inti(_klausa(narasi._dampak(turun, ev, vs)))
+    kn = _inti(_klausa(narasi._dampak(naik, ev, "dari perkiraan")))
+    kt = _inti(_klausa(narasi._dampak(turun, ev, "dari perkiraan")))
     return (f"{awal} Bila angka berikutnya lebih tinggi dari perkiraan, {kn}; sebaliknya bila lebih "
             f"rendah, {kt}.").strip()
 
 
-def poin_pdf(ev, riwayat, berikut):
-    """[(judul_html, paragraf), ...] untuk satu indikator. Poin pertama selalu ringkasan angka."""
-    r = narasi.susun(ev, riwayat)
-    b = r.get("bagian") or {}
-    poin = [(ringkasan_angka(ev), " ".join(x for x in (b.get("fakta"), b.get("tren"), _konteks(ev, riwayat)) if x))]
-    dampak = " ".join(x for x in (b.get("kenapa"), b.get("dampak")) if x)
-    if dampak:
-        poin.append(("Dampak ke Kebijakan dan Pasar", dampak))
-    if b.get("rotasi"):
-        poin.append(("Potensi Rotasi Aset", b["rotasi"]))
-    if b.get("indonesia"):
-        t = re.sub(r"^Bagi Indonesia,\s*", "", b["indonesia"])
-        poin.append(("Implikasi bagi Indonesia", t[:1].upper() + t[1:]))
-    sk = _skenario(ev, berikut)
-    if sk:
-        poin.append(("Yang Perlu Dicermati", sk))
-    return poin, r.get("kabar", "neutral")
+def _potensi(ev, bag):
+    """(judul, chips_html, teks_rotasi) atau None. Bila rilis sesuai proyeksi, arah terhadap previous dipakai
+    sebagai skenario 'bila tren berlanjut'."""
+    kunci, judul, teks = bag.get("rotasi_kunci"), "Potensi Pergerakan Aset", bag.get("rotasi", "")
+    if not kunci:
+        prof = narasi.cari_profil(ev)
+        a, p, d = ev.get("actual"), ev.get("previous"), narasi._desimal(ev)
+        if not (_num(a) and _num(p)) or narasi._arah(a, p, d) == 0:
+            return None
+        arah = narasi._arah(a, p, d)
+        if prof.jenis == "rate":
+            kunci = f"rate_{(prof.bank or ev.get('country') or '').lower()}_{'ketat' if arah > 0 else 'longgar'}"
+        else:
+            kunci = narasi._ROTASI_PROFIL.get(prof.id, ("", ""))[0 if arah > 0 else 1]
+        judul, teks = "Potensi Pergerakan Aset bila Tren Berlanjut", narasi.ROTASI.get(kunci, "")
+    aset = narasi.POTENSI.get(kunci)
+    if not aset:
+        return None
+    chips = "".join(f'<span class="cp">{_e(n)} {_panah(a)}</span>' for n, a in aset)
+    return judul, chips, teks
+
+
+def varian_narasi(ev, riwayat, berikut):
+    """Tiga versi poin [(judul_html, isi_html)]: 0 = lengkap, 1 = ringkas, 2 = padat."""
+    b = narasi.susun(ev, riwayat).get("bagian") or {}
+    fakta, tren, kenapa, dampak = b.get("fakta", ""), b.get("tren", ""), b.get("kenapa", ""), b.get("dampak", "")
+    indo = re.sub(r"^Bagi Indonesia,\s*", "", b.get("indonesia", ""))
+    indo = indo[:1].upper() + indo[1:]
+    pot = _potensi(ev, b)
+    ring = ringkasan_angka(ev)
+    out = []
+    for lv in range(3):
+        p = []
+        isi1 = [fakta, tren, _konteks(ev, riwayat)] if lv == 0 else [fakta, tren] if lv == 1 else [fakta]
+        p.append((ring, _e(" ".join(x for x in isi1 if x))))
+        dm = " ".join(x for x in (kenapa, dampak) if x) if lv == 0 else (dampak or kenapa)
+        if lv == 2 and dm:
+            dm = _kalimat1(dm)
+        if dm:
+            p.append(("Dampak ke Kebijakan dan Pasar", _e(dm)))
+        if pot:
+            judul_p, chips, teks = pot
+            teks = teks if lv == 0 else _kalimat1(teks) if lv == 1 and teks else ""
+            p.append((judul_p, f'<span class="chips">{chips}</span>' + (_e(teks) if teks else "")))
+        if indo:
+            p.append(("Implikasi bagi Indonesia", _e(indo)))
+        sk = _skenario(ev, berikut, singkat=lv == 2)
+        if sk:
+            p.append(("Yang Perlu Dicermati", _e(sk)))
+        out.append(p)
+    return out
 
 
 # ================================================================ HTML
@@ -283,35 +376,39 @@ def _css():
 @page:first{{margin-top:{ATAS_P1}pt}}
 *{{box-sizing:border-box}}
 html,body{{margin:0;padding:0;background:transparent}}
-body{{width:{W - KIRI - KANAN}pt;font-family:'Selawik';font-weight:300;font-size:8.4pt;line-height:1.42;color:#1f1f1f}}
-.blok{{break-inside:avoid;margin:0 0 15pt 0}}
+body{{width:{LEBAR}pt;font-family:'Selawik';font-weight:300;font-size:8.4pt;line-height:1.42;color:#1f1f1f}}
+.blok{{break-inside:avoid;margin:0 0 14pt 0}}
 .blok.pecah{{break-inside:auto}}
-.kepala{{display:flex;align-items:baseline;justify-content:space-between;gap:10pt;
+.kepala{{display:flex;align-items:center;justify-content:space-between;gap:10pt;
   border-bottom:0.5pt solid {GARIS_JUDUL};padding-bottom:2pt;margin-bottom:7pt;break-after:avoid}}
 h2{{margin:0;font-weight:300;font-size:14pt;line-height:1.15;color:{MERAH};letter-spacing:0.1pt;
   text-transform:uppercase}}
-.sub{{font-size:7.6pt;color:#6b6b6b;white-space:nowrap}}
-.baris{{display:flex;gap:13pt;align-items:flex-start}}
-.narasi{{flex:1;min-width:0}}
+.sub{{display:inline-flex;align-items:center;gap:4pt;font-size:7.6pt;color:#6b6b6b;white-space:nowrap}}
+svg.flag{{width:13pt;height:9pt;display:block}}
+.baris{{display:flex;gap:{CELAH}pt;align-items:flex-start}}
+.narasi{{flex:0 0 {NARASI_W}pt;width:{NARASI_W}pt;min-width:0}}
 .lanjut{{margin-top:2pt}}
-.grafik{{flex:0 0 {GRAFIK_W}pt;width:{GRAFIK_W}pt}}
-.grafik svg.chart{{display:block;width:{GRAFIK_W}pt;height:{GRAFIK_H}pt}}
-.ket{{font-size:6.6pt;color:#6b6b6b;margin-top:3pt;line-height:1.3}}
+.grafik{{flex:0 0 {GRAFIK_W}pt;width:{GRAFIK_W}pt;display:flex;flex-direction:column;justify-content:space-between}}
+.grafik svg.chart{{display:block;width:{GRAFIK_W}pt}}
+.ket{{font-size:6.6pt;color:#6b6b6b;line-height:1.3}}
 .leg{{display:inline-flex;align-items:center;gap:3pt;margin-right:8pt}}
 .leg i{{display:inline-block;width:12pt;height:0;border-top:1.4pt solid {MERAH}}}
 .leg i.p{{border-top:1pt dashed {ABU}}}
 .poin{{break-inside:avoid;margin:0 0 5pt 0}}
-.poin h3{{padding-left:12pt;text-indent:-12pt;margin:0 0 1pt 0;font-size:8.4pt;font-weight:600;color:#111;line-height:1.35}}
+.poin:last-child{{margin-bottom:0}}
+.poin h3{{padding-left:12pt;text-indent:-12pt;margin:0 0 1pt 0;font-size:8.4pt;font-weight:600;color:#111;
+  line-height:1.35}}
 .poin h3 b{{font-weight:700}}
 .poin p{{margin:0;padding-left:12pt;text-align:justify;hyphens:none}}
+.chips{{display:flex;flex-wrap:wrap;gap:2.5pt 4pt;margin:1pt 0 2.5pt 0}}
+.cp{{display:inline-flex;align-items:center;gap:2pt;border:0.5pt solid #D9D9D9;border-radius:2pt;
+  padding:0.6pt 4pt;font-size:7.6pt;line-height:1.3;white-space:nowrap;font-weight:350}}
 svg.bk{{width:7pt;height:7pt;margin-right:5pt;vertical-align:-0.5pt}}
-svg.pn{{width:5.4pt;height:5.4pt;fill:#111;vertical-align:0.2pt}}
+svg.pn{{width:5.4pt;height:5.4pt;fill:#111;vertical-align:0.2pt;flex:none}}
 .tt{{color:#9a9a9a;padding:0 2pt}}
 .seg{{white-space:nowrap}}
+.ukur{{width:{NARASI_W}pt;margin-bottom:20pt}}
 """
-
-
-BANK_SINGKAT = {"US": "Fed", "ID": "BI", "JP": "BoJ", "EU": "ECB", "GB": "BoE", "CA": "BoC", "CN": "PBoC"}
 
 
 def judul(ev):
@@ -321,48 +418,58 @@ def judul(ev):
     return t
 
 
-def _blok(item):
+def _poin_html(poin):
+    return "".join(f'<div class="poin"><h3>{BELAH_KETUPAT}{j}</h3><p>{t}</p></div>' for j, t in poin)
+
+
+def _blok(item, poin, tinggi):
+    """tinggi = tinggi kolom grafik (pt) atau None bila tidak ada grafik."""
     ev = item["event"]
-    svg, ada_proyeksi = grafik_svg(ev, item["riwayat"])
-    poin, _kabar = poin_pdf(ev, item["riwayat"], item.get("berikut"))
+    c = ev.get("country")
+    sub = " · ".join(x for x in (NEGARA.get(c, c), narasi.periode(ev)) if x)
+    kepala = (f'<div class="kepala"><h2>{_e(judul(ev))}</h2><span class="sub">{_e(sub)}{_bendera(c)}</span>'
+              f'</div>')
+    if not tinggi:
+        return f'<section class="blok">{kepala}<div class="lanjut">{_poin_html(poin)}</div></section>'
+    _ada, ada_proyeksi = ada_grafik(ev, item["riwayat"])
+    svg = grafik_svg(ev, item["riwayat"], GRAFIK_W, tinggi - KET_H[ada_proyeksi])
     sumber = narasi.sumber_singkat(ev)
     sumber = f"Sumber: {sumber}, TradingView" if sumber else "Sumber: TradingView"
-    leg = ""
-    if ada_proyeksi:
-        leg = '<span class="leg"><i></i>Actual</span><span class="leg"><i class="p"></i>Proyeksi</span><br>'
-    grafik = ""
-    if svg:
-        grafik = (f'<div class="grafik">{svg.replace("<svg ", "<svg class=\"chart\" ", 1)}'
-                  f'<div class="ket">{leg}{_e(sumber)}</div></div>')
-    sub = " · ".join(x for x in (NEGARA.get(ev.get("country"), ev.get("country")), narasi.periode(ev)) if x)
-    isi = "".join(f'<div class="poin"><h3>{BELAH_KETUPAT}{j}</h3><p>{_e(t)}</p></div>' for j, t in poin)
-    return (f'<section class="blok"><div class="kepala"><h2>{_e(judul(ev))}</h2>'
-            f'<span class="sub">{_e(sub)}</span></div><div class="baris">{grafik}<div class="narasi">{isi}</div>'
-            f'</div><div class="lanjut"></div></section>')
+    leg = ('<span class="leg"><i></i>Actual</span><span class="leg"><i class="p"></i>Proyeksi</span><br>'
+           if ada_proyeksi else "")
+    grafik = f'<div class="grafik" style="height:{tinggi}pt">{svg}<div class="ket">{leg}{_e(sumber)}</div></div>'
+    return (f'<section class="blok">{kepala}<div class="baris">{grafik}<div class="narasi">{_poin_html(poin)}'
+            f'</div></div><div class="lanjut"></div></section>')
 
 
-# Dijalankan di Chromium sebelum mencetak: blok yang lebih tinggi dari satu halaman boleh dipecah per poin,
-# lalu semua kotak teks dan grafik diperiksa supaya tidak saling menimpa dan tidak keluar dari kolom.
+def _doc(body):
+    return (f'<!doctype html><html lang="id"><head><meta charset="utf-8"><style>{_css()}</style></head>'
+            f'<body>{body}</body></html>')
+
+
+# Pengecekan di Chromium sebelum mencetak. Poin yang tetap tidak muat di samping grafik (kasus ekstrem)
+# dipindah utuh ke bawah; blok setinggi lebih dari satu halaman boleh dipecah per poin. Lalu semua kotak
+# teks dan grafik diperiksa supaya tidak saling menimpa dan tidak keluar kolom.
 _JS_CEK = f"""
 () => {{
-  const pt = 96/72, tinggiHal = ({H} - {ATAS_LANJUT} - {BAWAH}) * pt, lebar = ({W} - {KIRI} - {KANAN}) * pt;
-  // poin yang tidak muat di samping grafik dipindah utuh ke bawah (tidak dipotong di tengah paragraf)
+  const pt = 96/72, tinggiHal = ({H} - {ATAS_LANJUT} - {BAWAH}) * pt, lebar = {LEBAR} * pt;
   document.querySelectorAll('.blok').forEach(b => {{
     const g = b.querySelector('.grafik'), n = b.querySelector('.narasi'), l = b.querySelector('.lanjut');
-    if (!g) {{ while (n.firstChild) l.appendChild(n.firstChild); n.parentElement.remove(); return; }}
-    const batas = g.getBoundingClientRect().height + 10 * pt;
-    while (n.children.length > 1 && n.getBoundingClientRect().height > batas) l.prepend(n.lastElementChild);
+    if (g) {{
+      const batas = g.getBoundingClientRect().height + 2;
+      while (n.children.length > 1 && n.getBoundingClientRect().height > batas) l.prepend(n.lastElementChild);
+    }}
+    if (b.getBoundingClientRect().height > tinggiHal) b.classList.add('pecah');
   }});
-  document.querySelectorAll('.blok').forEach(b => {{ if (b.getBoundingClientRect().height > tinggiHal) b.classList.add('pecah'); }});
   const kotak = [];
-  document.querySelectorAll('.blok').forEach((b, bi) => {{
+  document.querySelectorAll('.blok').forEach(b => {{
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     let n; while ((n = w.nextNode())) {{
       if (!n.textContent.trim() || n.parentElement.closest('svg')) continue;
       const r = document.createRange(); r.selectNodeContents(n);
-      for (const k of r.getClientRects()) if (k.width > 0.5 && k.height > 0.5) kotak.push({{bi, jenis:'teks', k}});
+      for (const k of r.getClientRects()) if (k.width > 0.5 && k.height > 0.5) kotak.push({{jenis:'teks', k}});
     }}
-    b.querySelectorAll('svg.chart').forEach(s => kotak.push({{bi, jenis:'grafik', k:s.getBoundingClientRect()}}));
+    b.querySelectorAll('svg.chart').forEach(s => kotak.push({{jenis:'grafik', k:s.getBoundingClientRect()}}));
   }});
   const masalah = [];
   for (const a of kotak) if (a.k.left < -0.5 || a.k.right > lebar + 0.5) masalah.push('keluar kolom: ' + a.jenis);
@@ -375,34 +482,65 @@ _JS_CEK = f"""
 }}
 """
 
+_JS_UKUR = """
+() => [...document.querySelectorAll('.ukur')].map(u => [+u.dataset.b, +u.dataset.v, u.getBoundingClientRect().height * 72 / 96])
+"""
 
-def html_laporan(paket):
-    return (f'<!doctype html><html lang="id"><head><meta charset="utf-8"><style>{_css()}</style></head>'
-            f'<body>{"".join(_blok(it) for it in paket)}</body></html>')
+
+class _Browser:
+    def __enter__(self):
+        from playwright.sync_api import sync_playwright
+        self._pw = sync_playwright().start()
+        try:
+            self.b = self._pw.chromium.launch()
+        except Exception:
+            self.b = self._pw.chromium.launch(channel="chrome")
+        self.tmp = tempfile.TemporaryDirectory()
+        return self
+
+    def buka(self, html_doc):
+        f = Path(self.tmp.name) / f"isi{len(list(Path(self.tmp.name).iterdir()))}.html"
+        f.write_text(html_doc, encoding="utf-8")
+        page = self.b.new_page(viewport={"width": int(W * 96 / 72), "height": 1200})
+        page.emulate_media(media="print")
+        page.goto(f.as_uri())
+        page.evaluate("document.fonts.ready")
+        return page
+
+    def __exit__(self, *a):
+        self.b.close()
+        self._pw.stop()
+        self.tmp.cleanup()
+
+
+def susun_html(paket, br):
+    """Pilih versi narasi + tinggi grafik per indikator (diukur di Chromium), kembalikan HTML akhir."""
+    varian = [varian_narasi(it["event"], it["riwayat"], it.get("berikut")) for it in paket]
+    ukur = "".join(f'<div class="ukur" data-b="{i}" data-v="{v}">{_poin_html(p)}</div>'
+                   for i, vs in enumerate(varian) for v, p in enumerate(vs))
+    page = br.buka(_doc(ukur))
+    tinggi = {(b, v): h for b, v, h in page.evaluate(_JS_UKUR)}
+    page.close()
+    blok = []
+    for i, it in enumerate(paket):
+        punya, _p = ada_grafik(it["event"], it["riwayat"])
+        if not punya:
+            blok.append(_blok(it, varian[i][0], None))
+            continue
+        pilih = next((v for v in range(3) if tinggi[(i, v)] <= GRAFIK_MAKS), 2)
+        h = round(min(GRAFIK_MAKS, max(GRAFIK_MIN, tinggi[(i, pilih)])), 1)
+        blok.append(_blok(it, varian[i][pilih], h))
+    return _doc("".join(blok))
 
 
 # ================================================================ PDF
-def _cetak(html_doc):
-    from playwright.sync_api import sync_playwright
-    with tempfile.TemporaryDirectory() as tmp:
-        f = Path(tmp) / "isi.html"
-        f.write_text(html_doc, encoding="utf-8")
-        with sync_playwright() as p:
-            try:
-                browser = p.chromium.launch()
-            except Exception:
-                browser = p.chromium.launch(channel="chrome")
-            page = browser.new_page(viewport={"width": int(W * 96 / 72), "height": 1200})
-            page.emulate_media(media="print")
-            page.goto(f.as_uri())
-            page.evaluate("document.fonts.ready")
-            masalah = page.evaluate(_JS_CEK)
-            if masalah:
-                browser.close()
-                raise TataLetakError("; ".join(masalah))
-            pdf = page.pdf(print_background=False, prefer_css_page_size=True)
-            browser.close()
-    return pdf
+def _cetak(paket):
+    with _Browser() as br:
+        page = br.buka(susun_html(paket, br))
+        masalah = page.evaluate(_JS_CEK)
+        if masalah:
+            raise TataLetakError("; ".join(masalah))
+        return page.pdf(print_background=False, prefer_css_page_size=True)
 
 
 def _teks_spasi(page, teks, kanan, baseline, size, spasi, fontfile, color=(1, 1, 1)):
@@ -433,7 +571,7 @@ def buat_pdf(paket, keluar):
     """paket: daftar item satu jam rilis (lihat docstring modul). Menulis PDF ke `keluar`, mengembalikan path."""
     if not paket:
         raise ValueError("paket kosong")
-    isi = pymupdf.open(stream=_cetak(html_laporan(paket)), filetype="pdf")
+    isi = pymupdf.open(stream=_cetak(paket), filetype="pdf")
     _periksa_pdf(isi)
     latar = pymupdf.open(LATAR)
     out = pymupdf.open()
@@ -445,9 +583,9 @@ def buat_pdf(paket, keluar):
         pg.show_pdf_page(rect, isi, i)
     pg = out.new_page(width=W, height=H)
     pg.show_pdf_page(rect, latar, 2)
-    # tanggal rilis di header halaman pertama, gaya huruf berjarak seperti template
+    # tanggal rilis di header halaman pertama, huruf berjarak seperti template
     t = _dt(paket[0]["event"])
-    _teks_spasi(out[0], f"{t.day} {BULAN[t.month - 1]} {t.year}", 526.6, 151.6, 10.6, 3.15, light)
+    _teks_spasi(out[0], f"{t.day} {BULAN[t.month - 1]} {t.year}", 520.6, 93.1, 10.6, 3.15, light)
     for i in range(1, len(out)):
         _teks_spasi(out[i], str(i + 1), 522.4, 774.6, 8, 0, light)
     meta = out.metadata
@@ -462,3 +600,9 @@ def buat_pdf(paket, keluar):
 def nama_file(paket):
     t = _dt(paket[0]["event"])
     return f"Economic Update {t:%Y-%m-%d %H%M} WIB.pdf"
+
+
+if __name__ == "__main__":       # uji cepat: python laporan_pdf.py contoh.json paket keluar.pdf
+    import sys
+    d = json.load(open(sys.argv[1]))
+    print(buat_pdf(d["paket"][sys.argv[2]], sys.argv[3]))
