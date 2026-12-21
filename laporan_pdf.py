@@ -50,7 +50,7 @@ W, H = 540, 780                     # ukuran halaman template (pt)
 ATAS_P1, ATAS_LANJUT, BAWAH = 116, 114, 32
 KIRI, KANAN = 18, 18
 LEBAR = W - KIRI - KANAN
-GRAFIK_W, CELAH = 212, 14
+GRAFIK_W, CELAH = 240, 12
 NARASI_W = LEBAR - GRAFIK_W - CELAH
 GRAFIK_H, GRAFIK_H_MAKS = 148, 190  # tinggi grafik (proporsi tetap melebar); boleh sedikit membesar bila perlu
 
@@ -472,22 +472,20 @@ svg.flag{{width:13pt;height:9pt;display:block}}
 .baris{{display:flex;gap:{CELAH}pt;align-items:flex-start}}
 .kiri{{flex:0 0 {GRAFIK_W}pt;width:{GRAFIK_W}pt}}
 .kiri svg.chart{{display:block}}
-table.angka{{width:100%;border-collapse:collapse;border:0.5pt solid #CFCFCF;margin:3pt 0 3pt 0;
-  font-size:7.4pt;line-height:1.25;text-align:center;table-layout:fixed}}
-table.angka th{{font-weight:400;color:#6b6b6b;padding:3pt 2pt 0 2pt;font-size:6.9pt}}
-table.angka td{{padding:0 2pt;white-space:nowrap}}
-table.angka td.v{{font-size:9pt;font-weight:400;padding-top:1pt}}
+table.angka{{width:100%;border-collapse:collapse;margin:3pt 0 2pt 0;font-size:7pt;line-height:1.2;
+  text-align:left;table-layout:fixed;border-top:0.75pt solid {MERAH};border-bottom:0.75pt solid {MERAH}}}
+table.angka th{{font-weight:300;color:#6b6b6b;padding:2pt 0 0 0;font-size:6.4pt}}
+table.angka td{{padding:0;white-space:nowrap}}
+table.angka td.v{{font-size:8pt;font-weight:400;padding-top:0.5pt}}
 table.angka td.v.a{{color:{MERAH}}}
 table.angka td.v b{{font-weight:600}}
-table.angka tr.sel td{{font-size:6.9pt;color:#444;padding-bottom:3pt}}
-table.angka th+th,table.angka td+td{{border-left:0.5pt solid #E2E2E2}}
+table.angka tr.sel td{{font-size:6.3pt;color:#555;padding-bottom:2pt}}
 .narasi{{flex:0 0 {NARASI_W}pt;width:{NARASI_W}pt;min-width:0}}
 .lanjut{{margin-top:2pt}}
 .ket{{font-size:6.6pt;color:#6b6b6b;line-height:1.3}}
 .ket:empty{{display:none}}
 .leg{{display:inline-flex;align-items:center;gap:3pt;margin-right:8pt}}
-.leg i{{display:inline-block;width:12pt;height:0;border-top:1.4pt solid {MERAH}}}
-.leg i.p{{border-top:1pt dashed {ABU}}}
+svg.lg{{width:12pt;height:4pt}}
 .poin{{break-inside:avoid;margin:0 0 5pt 0}}
 .poin:last-child{{margin-bottom:0}}
 .poin h3{{padding-left:12pt;text-indent:-12pt;margin:0 0 1pt 0;font-size:8.4pt;font-weight:600;color:#111;
@@ -523,8 +521,10 @@ def _kiri(item, tinggi_grafik):
     punya, ada_proyeksi = ada_grafik(ev, item["riwayat"])
     sumber = narasi.sumber_singkat(ev)
     sumber = f"Sumber: {sumber}, TradingView" if sumber else "Sumber: TradingView"
-    leg = ('<span class="leg"><i></i>Actual</span><span class="leg"><i class="p"></i>Proyeksi</span>'
-           if ada_proyeksi else "")
+    leg = ('<span class="leg"><svg class="lg" viewBox="0 0 12 4"><line x1="0" y1="2" x2="12" y2="2" '
+           f'stroke="{MERAH}" stroke-width="1.6"/></svg>Actual</span><span class="leg"><svg class="lg" '
+           f'viewBox="0 0 12 4"><line x1="0" y1="2" x2="12" y2="2" stroke="{ABU}" stroke-width="1" '
+           'stroke-dasharray="2.4 1.6"/></svg>Proyeksi</span>' if ada_proyeksi else "")
     svg = grafik_svg(ev, item["riwayat"], GRAFIK_W, tinggi_grafik) if punya else ""
     return (f'<div class="kiri">{svg}<div class="ket">{leg}</div>{kotak_angka(ev)}'
             f'<div class="ket">{_e(sumber)}</div></div>')
