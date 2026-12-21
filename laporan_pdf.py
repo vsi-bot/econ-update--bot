@@ -237,7 +237,7 @@ def kotak_angka(ev):
     prof = narasi.cari_profil(ev)
     a, d = ev["actual"], narasi._desimal(ev)
     kol = [("Actual", f'<b>{_e(narasi.nilai(ev, a))}</b>', "")]
-    for key, label in (("forecast", "Proyeksi"), ("previous", "Previous")):
+    for key, label in (("forecast", "Forecast"), ("previous", "Previous")):
         b = ev.get(key)
         if not _num(b):
             continue
@@ -256,7 +256,7 @@ def ringkasan_angka(ev):
     prof = narasi.cari_profil(ev)
     a, d = ev["actual"], narasi._desimal(ev)
     out = [f'<span class="seg">Actual <b>{_e(narasi.nilai(ev, a))}</b></span>']
-    for key, label in (("forecast", "Proyeksi"), ("previous", "Previous")):
+    for key, label in (("forecast", "Forecast"), ("previous", "Previous")):
         b = ev.get(key)
         if not _num(b):
             continue
@@ -462,7 +462,9 @@ def _css():
 *{{box-sizing:border-box}}
 html,body{{margin:0;padding:0;background:transparent}}
 body{{width:{LEBAR}pt;font-family:'Selawik';font-weight:300;font-size:8.4pt;line-height:1.42;color:#1f1f1f}}
-.blok{{break-inside:avoid;margin:0 0 14pt 0}}
+.blok{{break-inside:avoid;margin:0}}
+.hal{{display:flex;flex-direction:column;overflow:visible}}
+.slot{{flex:1 1 0;min-height:min-content}}
 .blok.pecah{{break-inside:auto}}
 .kepala{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2pt 10pt;
   border-bottom:0.5pt solid {GARIS_JUDUL};padding-bottom:2pt;margin-bottom:7pt;break-after:avoid}}
@@ -525,7 +527,7 @@ def _kiri(item, tinggi_grafik):
     leg = ('<span class="leg"><svg class="lg" viewBox="0 0 12 4"><line x1="0" y1="2" x2="12" y2="2" '
            f'stroke="{MERAH}" stroke-width="1.6"/></svg>Actual</span><span class="leg"><svg class="lg" '
            f'viewBox="0 0 12 4"><line x1="0" y1="2" x2="12" y2="2" stroke="{ABU}" stroke-width="1" '
-           'stroke-dasharray="2.4 1.6"/></svg>Proyeksi</span>' if ada_proyeksi else "")
+           'stroke-dasharray="2.4 1.6"/></svg>Forecast</span>' if ada_proyeksi else "")
     svg = grafik_svg(ev, item["riwayat"], GRAFIK_W, tinggi_grafik) if punya else ""
     return (f'<div class="kiri">{svg}<div class="ket">{leg}</div>{kotak_angka(ev)}'
             f'<div class="ket">{_e(sumber)}</div></div>')
@@ -561,6 +563,31 @@ _JS_CEK = f"""
       while (n.children.length > 1 && n.getBoundingClientRect().height > batas) l.prepend(n.lastElementChild);
     }}
     if (b.getBoundingClientRect().height > tinggiHal) b.classList.add('pecah');
+  }});
+  // susun halaman: maks 2 indikator per halaman. Indikator pertama di atas, indikator kedua mulai di
+  // pertengahan halaman (ruang kosong dibagi rata, bukan menumpuk di bawah).
+  const tinggiP1 = ({H} - {ATAS_P1} - {BAWAH}) * pt;
+  const bloks = [...document.querySelectorAll('.blok')];
+  const halaman = [];
+  for (const b of bloks) {{
+    const h = b.getBoundingClientRect().height;
+    const hal = halaman[halaman.length - 1];
+    const batasHal = (halaman.length <= 1 ? tinggiP1 : tinggiHal) - 4;
+    if (hal && hal.isi.length < 2 && !hal.besar && hal.tinggi + h + 14 * pt <= batasHal && h <= tinggiHal) {{
+      hal.isi.push(b); hal.tinggi += h + 14 * pt;
+    }} else {{
+      halaman.push({{isi: [b], tinggi: h, besar: h > tinggiHal}});
+    }}
+  }}
+  halaman.forEach((hal, i) => {{
+    const div = document.createElement('div');
+    div.className = 'hal';
+    const tinggi = (i === 0 ? tinggiP1 : tinggiHal) - 3;
+    if (!hal.besar) div.style.height = tinggi + 'px';
+    if (i < halaman.length - 1) div.style.breakAfter = 'page';
+    hal.isi[0].parentNode.insertBefore(div, hal.isi[0]);
+    hal.isi.forEach(b => {{ const s = document.createElement('div'); s.className = 'slot'; s.appendChild(b); div.appendChild(s); }});
+    if (hal.isi.length === 1) {{ const s = document.createElement('div'); s.className = 'slot'; div.appendChild(s); }}
   }});
   const kotak = [];
   document.querySelectorAll('.blok').forEach(b => {{
@@ -708,9 +735,42 @@ def buat_pdf(paket, keluar, tanggal=None):
     return Path(keluar)
 
 
+SINGKATAN = {"non farm payrolls": "NFP", "initial jobless claims": "Jobless Claims", "nonfarm payrolls": "NFP",
+             "gdp growth rate": "GDP", "balance of trade": "Trade Balance", "foreign exchange reserves": "FX Reserves",
+             "ism manufacturing pmi": "ISM Manufacturing PMI", "ism services pmi": "ISM Services PMI",
+             "nbs manufacturing pmi": "PMI", "michigan consumer sentiment": "Michigan Sentiment",
+             "michigan inflation expectations": "Michigan Inflation Expectations",
+             "retail sales control group": "Retail Sales Control Group", "jolts job openings": "JOLTS"}
+
+
+def nama_pendek(ev):
+    """'Core Inflation Rate YoY' -> 'Core Inflation', 'Non Farm Payrolls' -> 'NFP', keputusan bunga -> 'BoJ Rate'."""
+    if narasi.cari_profil(ev).jenis == "rate":
+        return f"{BANK_SINGKAT.get(ev.get('country'), '')} Rate".strip()
+    t = re.sub(r"\s+(YoY|MoM|QoQ|Prel|Adv|Flash|Final|2nd Est|3rd Est|Revised)\b", "", ev.get("title") or "",
+               flags=re.I).strip()
+    t = re.sub(r"\bInflation Rate\b", "Inflation", t)
+    return SINGKATAN.get(t.lower(), t)
+
+
+def _gabung(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " & " + xs[-1]
+
+
 def nama_file(paket):
-    t = _dt(paket[0]["event"])
-    return f"Economic Update {t:%Y-%m-%d %H%M} WIB.pdf"
+    """'Economic Update_NFP, Core Inflation & PMI US.pdf' (nama indikator, lalu kode negara)."""
+    nama, negara = [], []
+    for it in paket:
+        n, c = nama_pendek(it["event"]), it["event"].get("country") or ""
+        if n not in nama:
+            nama.append(n)
+        if c and c not in negara:
+            negara.append(c)
+    if len(nama) > 5:
+        nama = nama[:4] + [f"{len(nama) - 4} lainnya"]
+    teks = f"{_gabung(nama)} {' '.join(negara)}".strip()
+    teks = re.sub(r"[\\/:*?\"<>|]", "-", teks)          # karakter terlarang di nama file
+    return f"Economic Update_{teks}.pdf"
 
 
 if __name__ == "__main__":       # uji cepat: python laporan_pdf.py contoh.json paket keluar.pdf

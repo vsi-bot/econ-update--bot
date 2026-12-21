@@ -770,10 +770,10 @@ def kirim_pdf(evs, events, now, tes=False, rekap=None):
             for e in sorted(evs, key=lambda e: e["date"])]
         if rekap:
             m, s_ = rekap
-            nama = f"Economic Update Mingguan {m:%Y-%m-%d} sd {s_:%Y-%m-%d}.pdf"
+            nama = f"Economic Update Weekly {m.day}-{s_.day} {BULAN[s_.month - 1]} {s_.year}.pdf"
             judul = (f"{m.day} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}" if m.month == s_.month else
                      f"{m.day} {narasi.BULAN[m.month - 1]} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}")
-            teks = (f"📄 **Economic Update Mingguan** · {judul}\n"
+            teks = (f"📄 **Economic Update Weekly** · {judul}\n"
                     f"{len(paket)} rilis minggu lalu")
         else:
             nama = laporan_pdf.nama_file(paket)
