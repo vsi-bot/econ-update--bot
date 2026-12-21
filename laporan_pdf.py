@@ -463,8 +463,7 @@ def _css():
 html,body{{margin:0;padding:0;background:transparent}}
 body{{width:{LEBAR}pt;font-family:'Selawik';font-weight:300;font-size:8.4pt;line-height:1.42;color:#1f1f1f}}
 .blok{{break-inside:avoid;margin:0}}
-.hal{{display:flex;flex-direction:column;overflow:visible}}
-.slot{{flex:1 1 0;min-height:min-content}}
+.hal{{display:block}}
 .blok.pecah{{break-inside:auto}}
 .kepala{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2pt 10pt;
   border-bottom:0.5pt solid {GARIS_JUDUL};padding-bottom:2pt;margin-bottom:7pt;break-after:avoid}}
@@ -564,8 +563,9 @@ _JS_CEK = f"""
     }}
     if (b.getBoundingClientRect().height > tinggiHal) b.classList.add('pecah');
   }});
-  // susun halaman: maks 2 indikator per halaman. Indikator pertama di atas, indikator kedua mulai di
-  // pertengahan halaman (ruang kosong dibagi rata, bukan menumpuk di bawah).
+  // susun halaman: maks 2 indikator per halaman. Sisa ruang dibagi proporsional: sedikit di atas
+  // indikator pertama, sedikit lebih banyak di antara keduanya, sisanya di bawah (dengan batas, supaya
+  // kedua indikator tetap terasa satu halaman dan tidak berjauhan).
   const tinggiP1 = ({H} - {ATAS_P1} - {BAWAH}) * pt;
   const bloks = [...document.querySelectorAll('.blok')];
   const halaman = [];
@@ -582,12 +582,16 @@ _JS_CEK = f"""
   halaman.forEach((hal, i) => {{
     const div = document.createElement('div');
     div.className = 'hal';
-    const tinggi = (i === 0 ? tinggiP1 : tinggiHal) - 3;
-    if (!hal.besar) div.style.height = tinggi + 'px';
     if (i < halaman.length - 1) div.style.breakAfter = 'page';
     hal.isi[0].parentNode.insertBefore(div, hal.isi[0]);
-    hal.isi.forEach(b => {{ const s = document.createElement('div'); s.className = 'slot'; s.appendChild(b); div.appendChild(s); }});
-    if (hal.isi.length === 1) {{ const s = document.createElement('div'); s.className = 'slot'; div.appendChild(s); }}
+    const tinggi = (i === 0 ? tinggiP1 : tinggiHal) - 3;
+    const isi = hal.isi.reduce((a, b) => a + b.getBoundingClientRect().height, 0);
+    const sisa = Math.max(0, tinggi - isi - (hal.isi.length - 1) * 14 * pt);
+    const atas = Math.min(sisa * 0.2, 14 * pt), antara = Math.min(sisa * 0.35, 30 * pt);
+    hal.isi.forEach((b, j) => {{
+      b.style.marginTop = (j === 0 ? atas : 14 * pt + antara) + 'px';
+      div.appendChild(b);
+    }});
   }});
   const kotak = [];
   document.querySelectorAll('.blok').forEach(b => {{
