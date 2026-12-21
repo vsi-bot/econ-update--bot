@@ -212,8 +212,26 @@ def grafik_svg(ev, riwayat, w, h):
     lebar_y = max(t.get_window_extent(r).width for t in ax.get_yticklabels() if t.get_text()) / fig.dpi * 72
     tinggi_x = max(t.get_window_extent(r).height for t in ax.get_xticklabels() if t.get_text()) / fig.dpi * 72
     lebar_label = label.get_window_extent(r).width / fig.dpi * 72 + 6
-    ax.set_position([(lebar_y + 4) / w, (tinggi_x + 4) / h, 1 - (lebar_y + 6 + lebar_label) / w,
-                     1 - (tinggi_x + 9) / h])
+    kiri, bawah = (lebar_y + 4) / w, (tinggi_x + 4) / h
+    kanan, atas = 1 - (lebar_y + 6 + lebar_label) / w, 1 - (tinggi_x + 9) / h
+    ax.set_position([kiri, bawah, kanan, atas])
+    # Pastikan semua label (termasuk label tanggal vertikal di ujung) berada di dalam gambar:
+    # bila ada yang menonjol keluar, area plot digeser/dipersempit secukupnya.
+    for _ in range(3):
+        fig.canvas.draw()
+        kotak = [t.get_window_extent(r) for t in ax.get_xticklabels() + ax.get_yticklabels() + [label]
+                 if t.get_visible() and t.get_text()]
+        x0 = min(b.x0 for b in kotak) / fig.dpi * 72
+        x1 = max(b.x1 for b in kotak) / fig.dpi * 72
+        y0 = min(b.y0 for b in kotak) / fig.dpi * 72
+        kurang_kiri, kurang_kanan, kurang_bawah = max(0, 1 - x0), max(0, x1 - (w - 1)), max(0, 1 - y0)
+        if not (kurang_kiri or kurang_kanan or kurang_bawah):
+            break
+        kiri += kurang_kiri / w
+        bawah += kurang_bawah / h
+        kanan -= (kurang_kiri + kurang_kanan) / w
+        atas -= kurang_bawah / h
+        ax.set_position([kiri, bawah, kanan, atas])
     buf = io.StringIO()
     fig.savefig(buf, format="svg", transparent=True)
     plt.close(fig)
