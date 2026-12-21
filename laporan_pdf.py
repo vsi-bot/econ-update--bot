@@ -723,7 +723,10 @@ def _periksa_pdf(isi):
             r = d["rect"]
             if r.width * r.height > 0 and (r.x0 < KIRI - 1 or r.x1 > W - KANAN + 1 or r.y0 < atas - 4
                                            or r.y1 > H - BAWAH + 4):
-                raise TataLetakError(f"grafik keluar area konten di halaman {i + 1}: {tuple(r)}")
+                raise TataLetakError(f"grafik keluar area konten di halaman {i + 1}: {tuple(r)} "
+                                     f"fill={d.get('fill')} color={d.get('color')} "
+                                     f"items={[it[0] for it in d['items']][:8]} teks_dekat="
+                                     f"{[b['lines'][0]['spans'][0]['text'][:40] for b in pg.get_text('dict')['blocks'] if b.get('lines') and abs(b['bbox'][1] - r.y0) < 40][:4]}")
 
 
 def buat_pdf(paket, keluar, tanggal=None):
