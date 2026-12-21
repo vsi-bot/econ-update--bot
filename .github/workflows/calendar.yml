@@ -194,7 +194,7 @@ jobs:
           cache: pip
       - run: pip install --quiet requests matplotlib
       - name: Pratinjau narasi (tidak mengirim apa pun)
-        run: python tools/pratinjau_narasi.py
+        run: python tools/dump_rekap.py
         env:
           JUDUL: ${{ inputs.judul }}
           COUNTRIES: ID,US,CN,EU,JP,GB,CA,DE
