@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-21T12:50:45Z",
+ "generated_at": "2026-12-21T13:20:44Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,15 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-21T12:55:00Z",
-   "end": "2026-12-21T13:20:00Z",
-   "start_wib": "Sen, 21 Des 2026 19:55 WIB",
-   "end_wib": "Sen, 21 Des 2026 20:20 WIB",
-   "events": [
-    "PDF harian 20:00 WIB"
-   ]
-  },
   {
    "start": "2026-12-21T23:55:00Z",
    "end": "2026-12-22T00:15:00Z",
