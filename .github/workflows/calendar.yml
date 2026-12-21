@@ -186,9 +186,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install --quiet requests matplotlib
-      - name: Pratinjau narasi (tidak mengirim apa pun)
-        run: python tools/pratinjau_narasi.py
+      - name: Data contoh PDF (tidak mengirim apa pun)
+        run: python tools/dump_contoh.py
         env:
           JUDUL: ${{ inputs.judul }}
           COUNTRIES: ID,US,CN,EU,JP,GB,CA,DE
           MIN_ALERT: SEDANG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contoh
+          path: out/contoh.json

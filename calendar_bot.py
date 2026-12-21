@@ -456,7 +456,7 @@ def series_history(ev, now, days=420):
     if k not in _SERIES:
         found = {}
         end = now
-        for _ in range(14):
+        for _ in range(days // 45 + 2):
             try:
                 batch = fetch_events(end, back_days=45, fwd_days=0, countries=ev.get("country") or None)
             except Exception as e:
