@@ -45,6 +45,13 @@ DATA = ROOT / "data"
 STATE_FILE = DATA / "calendar_state.json"
 
 WEBHOOK = os.getenv("DISCORD_WEBHOOK_URL", "")
+# Jadwal harian/mingguan ke channel sendiri; kalau belum diisi, tetap ke webhook utama.
+WEBHOOK_JADWAL = os.getenv("DISCORD_WEBHOOK_JADWAL", "") or WEBHOOK
+# Hasil rilis dikirim sebagai PDF Economic Update (embed lama jadi cadangan bila PDF gagal dibuat).
+PDF_MODE = os.getenv("PDF_MODE", "1") == "1"
+TUNGGU_GABUNG = dt.timedelta(minutes=int(os.getenv("TUNGGU_GABUNG_MENIT", "3")))
+REKAP_HOUR = int(os.getenv("REKAP_HOUR_WIB", "7"))
+TEST_REKAP = os.getenv("TEST_REKAP", "0") == "1"
 COUNTRIES = os.getenv("COUNTRIES", "ID,US,CN,EU,JP,GB,CA,DE")
 MIN_ALERT = os.getenv("MIN_ALERT", "SEDANG").upper()
 PREVIEW_HOUR = int(os.getenv("PREVIEW_HOUR_WIB", "7"))
@@ -297,23 +304,46 @@ def save_state(st):
     STATE_FILE.write_text(json.dumps(st, indent=1), encoding="utf-8")
 
 
-def discord(embeds, content=None, png=None):
+def discord_file(content, nama, data, mime="application/pdf", webhook=None):
+    """Kirim satu file (mis. PDF) dengan teks pengantar."""
+    url = webhook or WEBHOOK
+    body = {"content": content, "username": "Macro Calendar Bot"}
+    if DRY_RUN or not url:
+        print(content)
+        Path("/tmp", nama).write_bytes(data)
+        log.info("DRY RUN: file disimpan ke /tmp/%s", nama)
+        return
+    for _ in range(3):
+        r = requests.post(url, timeout=90, data={"payload_json": json.dumps(body)},
+                          files={"files[0]": (nama, data, mime)})
+        if r.status_code == 429:
+            time.sleep(float(r.json().get("retry_after", 2)))
+            continue
+        if r.status_code >= 400:
+            log.warning("Discord menolak file: HTTP %s", r.status_code)
+        r.raise_for_status()
+        log.info("Discord menerima file %s (HTTP %s)", nama, r.status_code)
+        return
+
+
+def discord(embeds, content=None, png=None, webhook=None):
+    url = webhook or WEBHOOK
     for i in range(0, len(embeds), 10):  # max 10 embed per pesan
         body = {"embeds": embeds[i:i + 10], "username": "Macro Calendar Bot"}
         if content and i == 0:
             body["content"] = content
-        if DRY_RUN or not WEBHOOK:
+        if DRY_RUN or not url:
             print(json.dumps(body, indent=2, ensure_ascii=False))
             if png:
                 Path("/tmp/chart_preview.png").write_bytes(png)
             continue
         for _ in range(3):
             if png and i == 0:  # kirim gambar grafik sebagai lampiran
-                r = requests.post(WEBHOOK, timeout=60,
+                r = requests.post(url, timeout=60,
                                   data={"payload_json": json.dumps(body)},
                                   files={"files[0]": ("chart.png", png, "image/png")})
             else:
-                r = requests.post(WEBHOOK, json=body, timeout=30)
+                r = requests.post(url, json=body, timeout=30)
             if r.status_code == 429:
                 time.sleep(float(r.json().get("retry_after", 2)))
                 continue
@@ -448,33 +478,43 @@ def _place_note(ax, fig, xy, text, offsets, occupied, **style):
 _SERIES = {}
 
 
-def series_history(ev, now, days=420):
-    """Semua rilis seri ini (punya actual) ±14 bulan terakhir, urut waktu, berakhir di ev.
-    Kalender TradingView dipotong 2000 event per panggilan, jadi diambil per potongan 45 hari.
-    Hasil disimpan per seri supaya narasi dan grafik tidak mengambil data dua kali."""
+_RIWAYAT_NEGARA = {}   # negara -> (hari yang sudah diambil, {id: event})
+
+
+def _riwayat_negara(country, now, days):
+    """Semua rilis satu negara `days` hari ke belakang. Kalender TradingView dipotong 2000 event per
+    panggilan, jadi diambil per potongan 45 hari. Disimpan supaya tiap seri tidak mengambil ulang."""
+    punya, isi = _RIWAYAT_NEGARA.get(country, (0, {}))
+    if punya >= days:
+        return isi.values()
+    end = now
+    for _ in range(days // 45 + 2):
+        try:
+            batch = fetch_events(end, back_days=45, fwd_days=0, countries=country or None)
+        except Exception as e:
+            log.warning("Riwayat %s gagal diambil: %s", country, e)
+            break
+        if not batch:
+            break
+        for e in batch:
+            if e.get("actual") is not None:
+                isi[e["id"]] = e
+        oldest = min(parse_dt(e["date"]) for e in batch)
+        nxt = oldest - dt.timedelta(hours=1)
+        if nxt >= end or (now - nxt).days > days:
+            break
+        end = nxt
+    _RIWAYAT_NEGARA[country] = (days, isi)
+    return isi.values()
+
+
+def series_history(ev, now, days=760):
+    """Semua rilis seri ini (punya actual) ±2 tahun terakhir, urut waktu, berakhir di ev."""
     k = series_key(ev)
-    if k not in _SERIES:
-        found = {}
-        end = now
-        for _ in range(14):
-            try:
-                batch = fetch_events(end, back_days=45, fwd_days=0, countries=ev.get("country") or None)
-            except Exception as e:
-                log.warning("Riwayat %s gagal diambil: %s", k, e)
-                break
-            if not batch:
-                break
-            for e in batch:
-                if series_key(e) == k and e.get("actual") is not None:
-                    found[e["id"]] = e
-            oldest = min(parse_dt(e["date"]) for e in batch)
-            nxt = oldest - dt.timedelta(hours=1)
-            if nxt >= end or (now - nxt).days > days:
-                break
-            end = nxt
-        _SERIES[k] = sorted(found.values(), key=lambda e: e["date"])
     when = parse_dt(ev["date"])
-    hist = [e for e in _SERIES[k] if e["id"] != ev["id"] and parse_dt(e["date"]) < when]
+    hist = sorted((e for e in _riwayat_negara(ev.get("country"), now, days)
+                   if series_key(e) == k and e["id"] != ev["id"] and parse_dt(e["date"]) < when),
+                  key=lambda e: e["date"])
     return hist + [ev]
 
 
@@ -695,12 +735,82 @@ def daily_preview_embeds(events, now):
 def send_daily_preview(now):
     events = fetch_events(now, back_days=1, fwd_days=7)
     embeds = daily_preview_embeds(events, now)
-    discord(embeds)
+    discord(embeds, webhook=WEBHOOK_JADWAL)
     if not DRY_RUN:
         st = load_state()
         st["preview_date"] = str(now.astimezone(WIB).date())
         save_state(st)
     log.info("Jadwal harian terkirim (%d bagian)", len(embeds))
+
+
+# ---------------------------------------------------------------- PDF Economic Update
+def layak_kirim(ev):
+    return LEVEL_RANK[classify(ev)[0]] >= LEVEL_RANK.get(MIN_ALERT, 1) and not beku(ev)
+
+
+def _hari_tgl(t):
+    w = t.astimezone(WIB)
+    return f"{HARI[w.weekday()]}, {w.day} {BULAN[w.month - 1]} {w.year} · {w:%H:%M} WIB"
+
+
+def _paket(evs, events, now):
+    return [{"event": e, "riwayat": series_history(e, now), "berikut": next_release(e, events, now)}
+            for e in sorted(evs, key=lambda e: (-LEVEL_RANK[classify(e)[0]], e.get("country") != "ID",
+                                                 e.get("title") or ""))]
+
+
+def kirim_pdf(evs, events, now, tes=False, rekap=None):
+    """Satu PDF untuk rilis-rilis yang keluar di jam yang sama (atau rekap mingguan bila `rekap` diisi
+    (mulai, selesai)). True bila terkirim."""
+    import tempfile
+    import laporan_pdf
+    try:
+        paket = _paket(evs, events, now) if not rekap else [
+            {"event": e, "riwayat": series_history(e, now), "berikut": next_release(e, events, now)}
+            for e in sorted(evs, key=lambda e: e["date"])]
+        if rekap:
+            m, s_ = rekap
+            rentang = (f"{m.day}-{s_.day} {BULAN[s_.month - 1]}" if m.month == s_.month else
+                       f"{m.day} {BULAN[m.month - 1]}-{s_.day} {BULAN[s_.month - 1]}")
+            nama = f"Economic Update Weekly {rentang} {s_.year}.pdf"
+            judul = (f"{m.day} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}" if m.month == s_.month else
+                     f"{m.day} {narasi.BULAN[m.month - 1]} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}")
+            teks = (f"📄 **Economic Update Weekly** · {judul}\n"
+                    f"{len(paket)} rilis minggu lalu")
+        else:
+            nama = laporan_pdf.nama_file(paket)
+            judul = None
+            teks = (f"📄 **Economic Update** · {_hari_tgl(parse_dt(paket[0]['event']['date']))}\n"
+                    + "\n".join(f"{FLAGS.get(it['event'].get('country'), '')} {it['event'].get('title')}"
+                                for it in paket))
+        if tes:
+            teks = "🧪 TES · " + teks
+        with tempfile.TemporaryDirectory() as tmp:
+            path = laporan_pdf.buat_pdf(paket, Path(tmp) / nama, tanggal=judul)
+            discord_file(teks, nama, path.read_bytes())
+        return True
+    except Exception as e:
+        log.exception("PDF gagal dibuat/dikirim (%s): %s", ", ".join(x.get("title", "") for x in evs), e)
+        return False
+
+
+def _minggu_lalu(now):
+    """(Senin, Minggu) minggu kalender sebelumnya, tanggal WIB."""
+    hari_ini = now.astimezone(WIB).date()
+    senin = hari_ini - dt.timedelta(days=hari_ini.weekday() + 7)
+    return senin, senin + dt.timedelta(days=6)
+
+
+def kirim_rekap(now, tes=False):
+    senin, minggu = _minggu_lalu(now)
+    events = fetch_events(now, back_days=(now.astimezone(WIB).date() - senin).days + 1, fwd_days=40)
+    evs = [e for e in events if e.get("actual") is not None and layak_kirim(e)
+           and senin <= parse_dt(e["date"]).astimezone(WIB).date() <= minggu]
+    if not evs:
+        log.info("Rekap mingguan: tidak ada rilis %s s/d %s", senin, minggu)
+        return True
+    log.info("Rekap mingguan %s s/d %s: %d rilis", senin, minggu, len(evs))
+    return kirim_pdf(evs, events, now, tes=tes, rekap=(senin, minggu))
 
 
 # ---------------------------------------------------------------- Google Sheets
@@ -1143,6 +1253,16 @@ def catchup_send(now):
         save_state(st)
 
 
+def kirim_embed(ev, events, now, tes=False):
+    embed = release_embed(ev, events, now)
+    if tes:
+        embed["title"] = "🧪 TES · " + embed["title"]
+    png = make_chart(ev, now)
+    if png:
+        embed["image"] = {"url": "attachment://chart.png"}
+    discord([embed], png=png)
+
+
 def test_send(now):
     """Kirim satu rilis berdampak SEDANG/TINGGI. State tidak diubah.
     TEST_MATCH membatasi judul, supaya tes tidak mengirim rilis lain."""
@@ -1159,19 +1279,21 @@ def test_send(now):
     if ev is None:
         return
     log.info("TES: mengirim %s %s (%s)", ev.get("country"), ev.get("title"), ev.get("date"))
-    embed = release_embed(ev, evs, now)
-    embed["title"] = "🧪 TES · " + embed["title"]
-    png = make_chart(ev, now)
-    if png:
-        embed["image"] = {"url": "attachment://chart.png"}
-    discord([embed], png=png)
+    if PDF_MODE:
+        grup = [e for e in evs if e["date"] == ev["date"] and e.get("actual") is not None and layak_kirim(e)]
+        if kirim_pdf(grup or [ev], evs, now, tes=True):
+            return
+    kirim_embed(ev, evs, now, tes=True)
     if SHEETS_URL or DRY_RUN:
         push_sheets([sheet_row(ev)], now)  # aman: baris yang sama tidak akan tercatat dua kali
 
 
 # ---------------------------------------------------------------- main
-def main():
-    now = dt.datetime.now(dt.timezone.utc)
+def main(now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    if TEST_REKAP:
+        kirim_rekap(now, tes=True)
+        return
     if TEST_SEND:
         test_send(now)
         return
@@ -1201,7 +1323,7 @@ def main():
         # Bot kini jalan 24/7: Sabtu/Minggu hanya kirim kalau memang ada rilis penting hari itu.
         ada_rilis = any(_on_daily_slate(e, today) and LEVEL_RANK[classify(e)[0]] >= 1 for e in events)
         if today.weekday() < 5 or ada_rilis:
-            discord(daily_preview_embeds(events, now))
+            discord(daily_preview_embeds(events, now), webhook=WEBHOOK_JADWAL)
         st["preview_date"] = str(today)
 
     # 2) pengingat ±30 menit sebelum event TINGGI
@@ -1225,18 +1347,37 @@ def main():
         posted.update(e["id"] for e in released)
         released = []
     sheet_rows = []
+    antre = {}                                    # jam rilis -> rilis yang akan masuk satu PDF
     for ev in released:
         if LEVEL_RANK[classify(ev)[0]] >= min_rank and beku(ev):
             sheet_rows.append(sheet_row(ev))      # dibekukan: tidak ke Discord, tetap ke database
             log.info("Dibekukan, hanya dicatat ke Sheets: %s %s", ev.get("country"), ev.get("title"))
         elif LEVEL_RANK[classify(ev)[0]] >= min_rank:
-            embed = release_embed(ev, events, now)
-            png = make_chart(ev, now)
-            if png:
-                embed["image"] = {"url": "attachment://chart.png"}
-            discord([embed], png=png)
+            if PDF_MODE:
+                antre.setdefault(ev["date"], []).append(ev)
+                continue                          # ditandai terkirim setelah PDF-nya keluar
+            kirim_embed(ev, events, now)
             sheet_rows.append(sheet_row(ev))
         posted.add(ev["id"])
+    for jam, grup in sorted(antre.items()):
+        # rilis lain di jam yang sama belum keluar angkanya: tunggu sebentar supaya masuk satu PDF
+        belum = [e for e in events if e["date"] == jam and e.get("actual") is None and layak_kirim(e)]
+        if belum and now - parse_dt(jam) < TUNGGU_GABUNG:
+            log.info("Menunggu %d rilis lain di jam yang sama (%s) sebelum membuat PDF", len(belum), jam)
+            continue
+        if not kirim_pdf(grup, events, now):
+            for ev in grup:                       # cadangan: jangan sampai rilis tidak terkirim
+                kirim_embed(ev, events, now)
+        for ev in grup:
+            sheet_rows.append(sheet_row(ev))
+            posted.add(ev["id"])
+
+    # rekap mingguan: Senin pagi, isinya semua rilis minggu lalu
+    w = now.astimezone(WIB)
+    pekan = str(_minggu_lalu(now)[0])
+    if PDF_MODE and w.weekday() == 0 and w.hour >= REKAP_HOUR and st.get("rekap_minggu") != pekan:
+        if kirim_rekap(now):
+            st["rekap_minggu"] = pekan
 
     # simpan dulu catatan Discord, supaya aman walau langkah Sheets lama
     st["posted"], st["reminded"] = list(posted), list(reminded)

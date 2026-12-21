@@ -39,6 +39,10 @@ on:
         required: false
         default: "7"
         type: string
+      tes_rekap:
+        description: "Tes: kirim rekap mingguan (PDF) minggu lalu ke Discord sekarang"
+        type: boolean
+        default: false
       judul:
         description: "Pratinjau: daftar semua judul rilis negara ini, mis. JP,GB,CA (kosong = narasi)"
         type: string
@@ -54,7 +58,7 @@ permissions:
 
 jobs:
   pantau:
-    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_send != true && inputs.pratinjau != true) }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_send != true && inputs.pratinjau != true && inputs.tes_rekap != true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
@@ -65,6 +69,7 @@ jobs:
       actions: write   # untuk memicu run berikutnya kalau jendela lebih panjang dari 1 job
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_JADWAL: ${{ secrets.DISCORD_WEBHOOK_JADWAL }}
       SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
       SHEETS_TOKEN: ${{ secrets.SHEETS_TOKEN }}
       COUNTRIES: ID,US,CN,EU,JP,GB,CA,DE
@@ -84,7 +89,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install --quiet requests matplotlib
+      - run: pip install --quiet requests matplotlib pymupdf playwright
       - name: Pantau selama jendela rilis aktif
         run: |
           git config user.name "econ-bot"
@@ -148,7 +153,7 @@ jobs:
         run: gh workflow run calendar.yml --ref "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY"
 
   tes:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_send == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.test_send == true || inputs.tes_rekap == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -160,14 +165,16 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install --quiet requests matplotlib
+      - run: pip install --quiet requests matplotlib pymupdf playwright
       - name: Satu rilis ke Discord (tidak mengubah catatan bot)
         run: python calendar_bot.py
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_JADWAL: ${{ secrets.DISCORD_WEBHOOK_JADWAL }}
           COUNTRIES: ID,US,CN,EU,JP,GB,CA,DE
           MIN_ALERT: SEDANG
-          TEST_SEND: "1"
+          TEST_SEND: ${{ inputs.test_send && '1' || '0' }}
+          TEST_REKAP: ${{ inputs.tes_rekap && '1' || '0' }}
           TEST_MATCH: ${{ inputs.test_match }}
           TEST_COUNTRY: ${{ inputs.test_country }}
           TEST_BACK_DAYS: ${{ inputs.test_back_days }}
