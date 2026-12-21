@@ -61,6 +61,7 @@ HARI = {"Sen": "Senin", "Sel": "Selasa", "Rab": "Rabu", "Kam": "Kamis", "Jum": "
         "Min": "Minggu"}
 NEGARA = {"US": "Amerika Serikat", "ID": "Indonesia", "CN": "China", "EU": "Kawasan Euro", "JP": "Jepang",
           "GB": "Inggris", "CA": "Kanada", "DE": "Jerman", "FR": "Prancis", "IT": "Italia"}
+HARI_PANJANG = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 BANK_SINGKAT = {"US": "Fed", "ID": "BI", "JP": "BoJ", "EU": "ECB", "GB": "BoE", "CA": "BoC", "CN": "PBoC"}
 
 
@@ -282,7 +283,7 @@ def rapikan(teks):
 def _klausa(teks):
     """'Kondisi ini berpotensi ...' -> 'berpotensi ...'; kalimat lain -> huruf awal kecil, tanpa titik."""
     t = teks.strip().rstrip(".")
-    t = re.sub(r"^(Kondisi ini|Hal ini)\s+", "", t)
+    t = re.sub(r"^(Kondisi ini|Hal ini|Kenaikan ini|Penurunan ini)\s+", "", t)
     return t[:1].lower() + t[1:] if not t[:2].isupper() else t
 
 
@@ -463,7 +464,7 @@ html,body{{margin:0;padding:0;background:transparent}}
 body{{width:{LEBAR}pt;font-family:'Selawik';font-weight:300;font-size:8.4pt;line-height:1.42;color:#1f1f1f}}
 .blok{{break-inside:avoid;margin:0 0 14pt 0}}
 .blok.pecah{{break-inside:auto}}
-.kepala{{display:flex;align-items:center;justify-content:space-between;gap:10pt;
+.kepala{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2pt 10pt;
   border-bottom:0.5pt solid {GARIS_JUDUL};padding-bottom:2pt;margin-bottom:7pt;break-after:avoid}}
 h2{{margin:0;font-weight:300;font-size:14pt;line-height:1.15;color:{MERAH};letter-spacing:0.1pt;
   text-transform:uppercase}}
@@ -533,7 +534,9 @@ def _kiri(item, tinggi_grafik):
 def _blok(item, poin, tinggi_grafik):
     ev = item["event"]
     c = ev.get("country")
-    sub = " · ".join(x for x in (NEGARA.get(c, c), narasi.periode(ev)) if x)
+    t = _dt(ev)
+    rilis = f"{HARI_PANJANG[t.weekday()]}, {t.day} {BLN[t.month - 1]} {t.year} · {t:%H:%M} WIB"
+    sub = " · ".join(x for x in (NEGARA.get(c, c), narasi.periode(ev), rilis) if x)
     kepala = (f'<div class="kepala"><h2>{_e(judul(ev))}</h2><span class="sub">{_e(sub)}{_bendera(c)}</span>'
               f'</div>')
     return (f'<section class="blok">{kepala}<div class="baris">{_kiri(item, tinggi_grafik)}'
@@ -674,8 +677,9 @@ def _periksa_pdf(isi):
                 raise TataLetakError(f"grafik keluar area konten di halaman {i + 1}: {tuple(r)}")
 
 
-def buat_pdf(paket, keluar):
-    """paket: daftar item satu jam rilis (lihat docstring modul). Menulis PDF ke `keluar`, mengembalikan path."""
+def buat_pdf(paket, keluar, tanggal=None):
+    """paket: daftar item satu jam rilis (lihat docstring modul). Menulis PDF ke `keluar`, mengembalikan path.
+    tanggal: teks tanggal di header (default tanggal rilis), mis. rentang minggu untuk rekap mingguan."""
     if not paket:
         raise ValueError("paket kosong")
     isi = pymupdf.open(stream=_cetak(paket), filetype="pdf")
@@ -692,7 +696,7 @@ def buat_pdf(paket, keluar):
     pg.show_pdf_page(rect, latar, 2)
     # tanggal rilis di header halaman pertama, huruf berjarak seperti template
     t = _dt(paket[0]["event"])
-    _teks_spasi(out[0], f"{t.day} {BULAN[t.month - 1]} {t.year}", 520.6, 93.1, 10.6, 3.15, light)
+    _teks_spasi(out[0], tanggal or f"{t.day} {BULAN[t.month - 1]} {t.year}", 520.6, 93.1, 10.6, 3.15, light)
     for i in range(1, len(out)):
         _teks_spasi(out[i], str(i + 1), 522.4, 774.6, 8, 0, light)
     meta = out.metadata
