@@ -1256,7 +1256,8 @@ def _narasi_rate(ev, prof, hist):
         s = _arah(a, f, 2)
         klausa = (", sesuai proyeksi" if s == 0 else
                   f", {'lebih tinggi' if s > 0 else 'lebih rendah'} dari proyeksi {nilai(ev, f)}")
-    poin = [f"{siapa} {verb}{klausa}."]
+    bag = {"fakta": f"{siapa} {verb}{klausa}.", "tren": "", "kenapa": "", "dampak": "", "rotasi": "",
+           "indonesia": ""}
 
     # tren keputusan
     vals = [e["actual"] for e in per_periode(hist) if _num(e.get("actual"))]
@@ -1269,7 +1270,7 @@ def _narasi_rate(ev, prof, hist):
                 else:
                     break
             if k >= 2:
-                poin.append(f"Keputusan menahan suku bunga {URUTAN.get(k, f'ke-{k}')} kalinya berturut-turut.")
+                bag["tren"] = f"Keputusan menahan suku bunga {URUTAN.get(k, f'ke-{k}')} kalinya berturut-turut."
         elif aksi:
             perubahan = [_arah(y, x, 2) for x, y in zip(vals[:-2], vals[1:-1])]
             berturut = 1
@@ -1280,11 +1281,11 @@ def _narasi_rate(ev, prof, hist):
                     break
             kata = "Kenaikan" if aksi > 0 else "Pemangkasan"
             if berturut >= 2:
-                poin.append(f"{kata} {URUTAN.get(berturut, f'ke-{berturut}')} kalinya berturut-turut.")
+                bag["tren"] = f"{kata} {URUTAN.get(berturut, f'ke-{berturut}')} kalinya berturut-turut."
             elif aksi not in perubahan:
-                poin.append(f"{kata} pertama dalam {_hitung(len(vals))} keputusan terakhir.")
+                bag["tren"] = f"{kata} pertama dalam {_hitung(len(vals))} keputusan terakhir."
 
-    poin.append(_RATE_KENAPA.get(bank, "Suku bunga acuan menentukan biaya pinjaman dan arah pasar keuangan "
+    bag["kenapa"] = (_RATE_KENAPA.get(bank, "Suku bunga acuan menentukan biaya pinjaman dan arah pasar keuangan "
                                        "negara tersebut."))
 
     # dampak
@@ -1298,20 +1299,20 @@ def _narasi_rate(ev, prof, hist):
     if s and sj:
         template = (_RATE_KETAT if s > 0 else _RATE_LONGGAR).get(bank)
         if template:
-            poin.append(_ringkas(template.replace("{s}", sj)))
+            bag["dampak"] = _ringkas(template.replace("{s}", sj))
         rot = ROTASI.get(f"rate_{bank.lower()}_{'ketat' if s > 0 else 'longgar'}")
         if rot:
-            poin.append(rot)
+            bag["rotasi"] = rot
         id_text = _RATE_ID.get(bank, ("", ""))[0 if s > 0 else 1]
         if id_text:
-            poin.append(id_text)
+            bag["indonesia"] = id_text
     elif aksi and _num(f):
-        poin.append("Langkah ini sudah diantisipasi pasar, sehingga dampaknya diperkirakan terbatas; perhatian "
+        bag["dampak"] = ("Langkah ini sudah diantisipasi pasar, sehingga dampaknya diperkirakan terbatas; perhatian "
                     "beralih ke sinyal kebijakan berikutnya.")
     else:
-        poin.append("Reaksi pasar diperkirakan terbatas; perhatian beralih ke panduan bank sentral soal arah "
+        bag["dampak"] = ("Reaksi pasar diperkirakan terbatas; perhatian beralih ke panduan bank sentral soal arah "
                     "suku bunga ke depan.")
-    return poin
+    return bag
 
 
 def _ringkas(text):
@@ -1342,28 +1343,29 @@ def susun(ev, hist=None):
     if not _num(ev.get("actual")):
         return hasil
     if prof.jenis == "rate":
-        poin = _narasi_rate(ev, prof, hist)
+        bag = _narasi_rate(ev, prof, hist)
     else:
         title = (ev.get("title") or "").lower()
-        poin = [kalimat_apa(ev, prof, hist, fq), kalimat_tren(ev, hist, prof, fq),
-                _isi(_pilih(prof.kenapa, title), ev)]
+        bag = {"fakta": kalimat_apa(ev, prof, hist, fq), "tren": kalimat_tren(ev, hist, prof, fq),
+               "kenapa": _isi(_pilih(prof.kenapa, title), ev), "dampak": "", "rotasi": "", "indonesia": ""}
         base, label, vs = _pembanding(ev)
         if label == "previous" and fq != "periode":
             vs = f"dari {fq} sebelumnya"
         arah = _arah(ev["actual"], base, _desimal(ev))
         if arah == 0:
-            poin.append("Karena sesuai proyeksi, dampaknya ke pasar diperkirakan terbatas." if label == "forecast"
-                        else "Karena tidak berubah, dampaknya ke pasar diperkirakan terbatas.")
+            bag["dampak"] = ("Karena sesuai proyeksi, dampaknya ke pasar diperkirakan terbatas." if label == "forecast"
+                             else "Karena tidak berubah, dampaknya ke pasar diperkirakan terbatas.")
         elif arah:
             dampak = prof.naik if arah > 0 else prof.turun
             if dampak:
-                poin.append(_dampak(dampak, ev, vs))
+                bag["dampak"] = _dampak(dampak, ev, vs)
             rot = _ROTASI_PROFIL.get(prof.id, ("", ""))[0 if arah > 0 else 1]
             if rot:
-                poin.append(ROTASI[rot])
+                bag["rotasi"] = ROTASI[rot]
             id_text = prof.id_naik if arah > 0 else prof.id_turun
             if id_text and ev.get("country") != "ID":
-                poin.append(id_text)
+                bag["indonesia"] = id_text
+    poin = [bag[k] for k in ("fakta", "tren", "kenapa", "dampak", "rotasi", "indonesia")]
     poin = [p for p in poin if p]
-    hasil.update(poin=poin, teks="\n".join(f"- {p}" for p in poin), kabar=kabar(ev, prof))
+    hasil.update(poin=poin, teks="\n".join(f"- {p}" for p in poin), kabar=kabar(ev, prof), bagian=bag)
     return hasil
