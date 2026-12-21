@@ -52,7 +52,8 @@ KIRI, KANAN = 18, 18
 LEBAR = W - KIRI - KANAN
 GRAFIK_W, CELAH = 240, 12
 NARASI_W = LEBAR - GRAFIK_W - CELAH
-GRAFIK_H, GRAFIK_H_MAKS = 148, 190  # tinggi grafik (proporsi tetap melebar); boleh sedikit membesar bila perlu
+GRAFIK_H, GRAFIK_H_MAKS = 148, 190
+JARAK_KIRI = 6      # ruang aman di kiri label sumbu-y grafik (pt); dinaikkan otomatis bila pengecekan gagal  # tinggi grafik (proporsi tetap melebar); boleh sedikit membesar bila perlu
 
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober",
          "November", "Desember"]
@@ -212,7 +213,7 @@ def grafik_svg(ev, riwayat, w, h):
     lebar_y = max(t.get_window_extent(r).width for t in ax.get_yticklabels() if t.get_text()) / fig.dpi * 72
     tinggi_x = max(t.get_window_extent(r).height for t in ax.get_xticklabels() if t.get_text()) / fig.dpi * 72
     lebar_label = label.get_window_extent(r).width / fig.dpi * 72 + 6
-    kiri, bawah = (lebar_y + 4) / w, (tinggi_x + 4) / h
+    kiri, bawah = (lebar_y + 4 + JARAK_KIRI) / w, (tinggi_x + 4) / h
     kanan, atas = 1 - (lebar_y + 6 + lebar_label) / w, 1 - (tinggi_x + 9) / h
     ax.set_position([kiri, bawah, kanan, atas])
     # Pastikan semua label (termasuk label tanggal vertikal di ujung) berada di dalam gambar:
@@ -224,7 +225,8 @@ def grafik_svg(ev, riwayat, w, h):
         x0 = min(b.x0 for b in kotak) / fig.dpi * 72
         x1 = max(b.x1 for b in kotak) / fig.dpi * 72
         y0 = min(b.y0 for b in kotak) / fig.dpi * 72
-        kurang_kiri, kurang_kanan, kurang_bawah = max(0, 1 - x0), max(0, x1 - (w - 1)), max(0, 1 - y0)
+        kurang_kiri = max(0, JARAK_KIRI - x0)
+        kurang_kanan, kurang_bawah = max(0, x1 - (w - 1)), max(0, 1 - y0)
         if not (kurang_kiri or kurang_kanan or kurang_bawah):
             break
         kiri += kurang_kiri / w
@@ -723,7 +725,8 @@ def _periksa_pdf(isi):
             r = d["rect"]
             if r.width * r.height > 0 and (r.x0 < KIRI - 1 or r.x1 > W - KANAN + 1 or r.y0 < atas - 4
                                            or r.y1 > H - BAWAH + 4):
-                raise TataLetakError(f"grafik keluar area konten di halaman {i + 1}: {tuple(r)}")
+                raise TataLetakError(f"grafik keluar area konten di halaman {i + 1}: {tuple(r)} "
+                                     f"fill={d.get('fill')} items={[it[0] for it in d['items']][:6]}")
 
 
 def buat_pdf(paket, keluar, tanggal=None):
@@ -731,8 +734,20 @@ def buat_pdf(paket, keluar, tanggal=None):
     tanggal: teks tanggal di header (default tanggal rilis), mis. rentang minggu untuk rekap mingguan."""
     if not paket:
         raise ValueError("paket kosong")
-    isi = pymupdf.open(stream=_cetak(paket), filetype="pdf")
-    _periksa_pdf(isi)
+    global JARAK_KIRI
+    asal = JARAK_KIRI
+    try:
+        for coba in range(3):          # bila ada yang menonjol keluar area, ulangi dengan jarak lebih lega
+            try:
+                isi = pymupdf.open(stream=_cetak(paket), filetype="pdf")
+                _periksa_pdf(isi)
+                break
+            except TataLetakError:
+                if coba == 2:
+                    raise
+                JARAK_KIRI += 8
+    finally:
+        JARAK_KIRI = asal
     latar = pymupdf.open(LATAR)
     out = pymupdf.open()
     rect = pymupdf.Rect(0, 0, W, H)
