@@ -11,7 +11,8 @@ rilis berdampak SEDANG/TINGGI (mengikuti MIN_ALERT):
 - Rilis data yang sudah lewat jadwal tapi angka actual-nya belum muncul membuat jendela
   diperpanjang (maks. 4 jam setelah jadwal). Pidato/acara tanpa angka tidak diperpanjang,
   karena memang tidak pernah punya actual.
-- Ada jendela tetap tiap hari 06:55-07:15 WIB untuk kalender harian sekaligus menyegarkan rencana.
+- Ada jendela tetap tiap hari 06:55-07:15 WIB untuk kalender harian sekaligus menyegarkan rencana
+  (juga rekap mingguan Senin dan bulanan tanggal 1), dan 19:55-20:20 WIB untuk PDF harian 20:00.
 - Kalau TradingView gagal diambil dan rencana lama sudah habis, dipakai jendela cadangan
   jam tetap (pagi Asia, sore Eropa s/d malam AS, dini hari FOMC) supaya bot tidak buta.
 
@@ -47,6 +48,8 @@ HARI_DEPAN = int(os.getenv("JENDELA_HARI_DEPAN", "7"))
 TELAT = dt.timedelta(minutes=int(os.getenv("JENDELA_TELAT_MENIT", "20")))
 PREVIEW_MULAI = (6, 55)    # jam WIB
 PREVIEW_SELESAI = (7, 15)
+HARIAN_MULAI = (19, 55)    # PDF Economic Update harian pukul 20:00 WIB
+HARIAN_SELESAI = (20, 20)
 
 # Jendela cadangan (jam WIB, hari kerja) kalau kalender tidak bisa diambil sama sekali.
 CADANGAN = [((6, 20), (13, 0)), ((15, 30), (24, 0))]
@@ -125,6 +128,7 @@ def build_windows(events, now):
     for i in range(-1, HARI_DEPAN + 1):
         day = today + dt.timedelta(days=i)
         intervals.append((_at_wib(day, PREVIEW_MULAI), _at_wib(day, PREVIEW_SELESAI), ["kalender harian 07:00 WIB"]))
+        intervals.append((_at_wib(day, HARIAN_MULAI), _at_wib(day, HARIAN_SELESAI), ["PDF harian 20:00 WIB"]))
     return [w for w in _merge(intervals) if w[1] > now]
 
 

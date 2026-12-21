@@ -51,7 +51,12 @@ WEBHOOK_JADWAL = os.getenv("DISCORD_WEBHOOK_JADWAL", "") or WEBHOOK
 PDF_MODE = os.getenv("PDF_MODE", "1") == "1"
 TUNGGU_GABUNG = dt.timedelta(minutes=int(os.getenv("TUNGGU_GABUNG_MENIT", "3")))
 REKAP_HOUR = int(os.getenv("REKAP_HOUR_WIB", "7"))
+# PDF per jam rilis ditahan; rilis tetap tercatat ke Sheets. Ringkasan dikirim sebagai PDF harian 20:00 WIB.
+RILIS_REALTIME = os.getenv("RILIS_REALTIME", "0") == "1"
+HARIAN_HOUR = int(os.getenv("HARIAN_HOUR_WIB", "20"))
 TEST_REKAP = os.getenv("TEST_REKAP", "0") == "1"
+TEST_HARIAN = os.getenv("TEST_HARIAN", "0") == "1"
+TEST_BULANAN = os.getenv("TEST_BULANAN", "0") == "1"
 COUNTRIES = os.getenv("COUNTRIES", "ID,US,CN,EU,JP,GB,CA,DE")
 MIN_ALERT = os.getenv("MIN_ALERT", "SEDANG").upper()
 PREVIEW_HOUR = int(os.getenv("PREVIEW_HOUR_WIB", "7"))
@@ -759,27 +764,22 @@ def _paket(evs, events, now):
                                                  e.get("title") or ""))]
 
 
-def kirim_pdf(evs, events, now, tes=False, rekap=None):
-    """Satu PDF untuk rilis-rilis yang keluar di jam yang sama (atau rekap mingguan bila `rekap` diisi
-    (mulai, selesai)). True bila terkirim."""
+def _tgl(d):
+    return f"{d.day} {narasi.BULAN[d.month - 1]} {d.year}"
+
+
+def kirim_pdf(evs, events, now, tes=False, nama=None, judul=None, teks=None, urut_jam=False):
+    """Satu PDF Economic Update untuk `evs`. Tanpa `nama`: PDF satu jam rilis (nama dari indikator).
+    `judul` = teks tanggal di header; `teks` = pengantar pesan Discord. True bila terkirim."""
     import tempfile
     import laporan_pdf
     try:
-        paket = _paket(evs, events, now) if not rekap else [
-            {"event": e, "riwayat": series_history(e, now), "berikut": next_release(e, events, now)}
-            for e in sorted(evs, key=lambda e: e["date"])]
-        if rekap:
-            m, s_ = rekap
-            rentang = (f"{m.day}-{s_.day} {BULAN[s_.month - 1]}" if m.month == s_.month else
-                       f"{m.day} {BULAN[m.month - 1]}-{s_.day} {BULAN[s_.month - 1]}")
-            nama = f"Economic Update Weekly {rentang} {s_.year}.pdf"
-            judul = (f"{m.day} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}" if m.month == s_.month else
-                     f"{m.day} {narasi.BULAN[m.month - 1]} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}")
-            teks = (f"📄 **Economic Update Weekly** · {judul}\n"
-                    f"{len(paket)} rilis minggu lalu")
-        else:
+        urut = (lambda e: (e["date"], -LEVEL_RANK[classify(e)[0]])) if urut_jam else \
+            (lambda e: (-LEVEL_RANK[classify(e)[0]], e.get("country") != "ID", e.get("title") or ""))
+        paket = [{"event": e, "riwayat": series_history(e, now), "berikut": next_release(e, events, now)}
+                 for e in sorted(evs, key=urut)]
+        if not nama:
             nama = laporan_pdf.nama_file(paket)
-            judul = None
             teks = (f"📄 **Economic Update** · {_hari_tgl(parse_dt(paket[0]['event']['date']))}\n"
                     + "\n".join(f"{FLAGS.get(it['event'].get('country'), '')} {it['event'].get('title')}"
                                 for it in paket))
@@ -792,6 +792,73 @@ def kirim_pdf(evs, events, now, tes=False, rekap=None):
     except Exception as e:
         log.exception("PDF gagal dibuat/dikirim (%s): %s", ", ".join(x.get("title", "") for x in evs), e)
         return False
+
+
+def _daftar_rilis(evs):
+    return "\n".join(f"{FLAGS.get(e.get('country'), '')} {e.get('title')}" for e in sorted(evs, key=lambda e: e["date"]))
+
+
+def kirim_harian(now, tes=False):
+    """PDF harian pukul 20:00 WIB: rilis sejak 20:00 kemarin sampai sebelum 20:00 hari ini. Rilis pukul 20:00
+    ke atas masuk PDF hari berikutnya."""
+    hari = now.astimezone(WIB).date()
+    akhir = dt.datetime(hari.year, hari.month, hari.day, HARIAN_HOUR, tzinfo=WIB)
+    mulai = akhir - dt.timedelta(days=1)
+    events = fetch_events(now, back_days=2, fwd_days=40)
+    evs = [e for e in events if e.get("actual") is not None and layak_kirim(e) and mulai <= parse_dt(e["date"]) < akhir]
+    if not evs:
+        log.info("PDF harian %s: tidak ada rilis", hari)
+        return True
+    log.info("PDF harian %s: %d rilis", hari, len(evs))
+    nama = f"Economic Update Daily {hari.day} {BULAN[hari.month - 1]} {hari.year}.pdf"
+    teks = f"📄 **Economic Update Daily** · {_tgl(hari)}\n{_daftar_rilis(evs)}"
+    return kirim_pdf(evs, events, now, tes=tes, nama=nama, judul=_tgl(hari), teks=teks, urut_jam=True)
+
+
+def _bulan_lalu(now):
+    hari = now.astimezone(WIB).date()
+    akhir = hari.replace(day=1) - dt.timedelta(days=1)
+    return akhir.replace(day=1), akhir
+
+
+def _ambil_rentang(now, mulai, akhir):
+    """Semua event antara dua tanggal WIB, diambil per potongan supaya tidak terpotong batas 2000 event."""
+    hasil, ujung = {}, dt.datetime(akhir.year, akhir.month, akhir.day, 23, 59, tzinfo=WIB).astimezone(dt.timezone.utc)
+    awal = dt.datetime(mulai.year, mulai.month, mulai.day, tzinfo=WIB).astimezone(dt.timezone.utc)
+    while ujung > awal:
+        for e in fetch_events(ujung, back_days=10, fwd_days=0):
+            hasil[e["id"]] = e
+        ujung -= dt.timedelta(days=10)
+    return [e for e in hasil.values() if mulai <= parse_dt(e["date"]).astimezone(WIB).date() <= akhir]
+
+
+def kirim_bulanan(now, tes=False):
+    """Rekap bulanan tanggal 1: bulan lalu, tiga PDF (Indonesia, Amerika Serikat, negara lain digabung).
+    Satu seri cukup rilis terakhirnya di bulan itu."""
+    mulai, akhir = _bulan_lalu(now)
+    semua = [e for e in _ambil_rentang(now, mulai, akhir) if e.get("actual") is not None and layak_kirim(e)]
+    terakhir = {}
+    for e in sorted(semua, key=lambda e: e["date"]):
+        terakhir[(e.get("country"), narasi_judul(e))] = e
+    evs = list(terakhir.values())
+    events = evs + fetch_events(now, back_days=1, fwd_days=40)
+    bln = f"{narasi.BULAN[mulai.month - 1]} {mulai.year}"
+    ok = True
+    for label, nama_f, cocok in (("Indonesia", "Indonesia", lambda c: c == "ID"),
+                                  ("Amerika Serikat", "US", lambda c: c == "US"),
+                                  ("Global", "Global", lambda c: c not in ("ID", "US"))):
+        grup = [e for e in evs if cocok(e.get("country"))]
+        if not grup:
+            continue
+        log.info("Rekap bulanan %s %s: %d indikator", label, bln, len(grup))
+        nama = f"Economic Update Monthly {nama_f} {BULAN[mulai.month - 1]} {mulai.year}.pdf"
+        teks = f"📄 **Economic Update Monthly · {label}** · {bln}\n{len(grup)} indikator"
+        ok = kirim_pdf(grup, events, now, tes=tes, nama=nama, judul=bln, teks=teks, urut_jam=label == "Global") and ok
+    return ok
+
+
+def narasi_judul(e):
+    return judul_dasar(e.get("title"))
 
 
 def _minggu_lalu(now):
@@ -810,7 +877,13 @@ def kirim_rekap(now, tes=False):
         log.info("Rekap mingguan: tidak ada rilis %s s/d %s", senin, minggu)
         return True
     log.info("Rekap mingguan %s s/d %s: %d rilis", senin, minggu, len(evs))
-    return kirim_pdf(evs, events, now, tes=tes, rekap=(senin, minggu))
+    m, s_ = senin, minggu
+    rentang = (f"{m.day}-{s_.day} {BULAN[s_.month - 1]}" if m.month == s_.month else
+               f"{m.day} {BULAN[m.month - 1]}-{s_.day} {BULAN[s_.month - 1]}")
+    judul = (f"{m.day} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}" if m.month == s_.month else
+             f"{m.day} {narasi.BULAN[m.month - 1]} – {s_.day} {narasi.BULAN[s_.month - 1]} {s_.year}")
+    return kirim_pdf(evs, events, now, tes=tes, nama=f"Economic Update Weekly {rentang} {s_.year}.pdf", judul=judul,
+                     teks=f"📄 **Economic Update Weekly** · {judul}\n{len(evs)} rilis minggu lalu", urut_jam=True)
 
 
 # ---------------------------------------------------------------- Google Sheets
@@ -1294,6 +1367,15 @@ def main(now=None):
     if TEST_REKAP:
         kirim_rekap(now, tes=True)
         return
+    if TEST_HARIAN:
+        tgl = os.getenv("TEST_TANGGAL", "").strip()     # mis. 2026-12-16: PDF harian tanggal itu
+        if tgl:
+            now = dt.datetime.fromisoformat(tgl).replace(hour=HARIAN_HOUR, minute=5, tzinfo=WIB)
+        kirim_harian(now, tes=True)
+        return
+    if TEST_BULANAN:
+        kirim_bulanan(now, tes=True)
+        return
     if TEST_SEND:
         test_send(now)
         return
@@ -1353,11 +1435,14 @@ def main(now=None):
             sheet_rows.append(sheet_row(ev))      # dibekukan: tidak ke Discord, tetap ke database
             log.info("Dibekukan, hanya dicatat ke Sheets: %s %s", ev.get("country"), ev.get("title"))
         elif LEVEL_RANK[classify(ev)[0]] >= min_rank:
-            if PDF_MODE:
+            if not RILIS_REALTIME:
+                sheet_rows.append(sheet_row(ev))  # realtime ditahan: masuk Sheets, PDF menyusul pukul 20:00
+            elif PDF_MODE:
                 antre.setdefault(ev["date"], []).append(ev)
                 continue                          # ditandai terkirim setelah PDF-nya keluar
-            kirim_embed(ev, events, now)
-            sheet_rows.append(sheet_row(ev))
+            else:
+                kirim_embed(ev, events, now)
+                sheet_rows.append(sheet_row(ev))
         posted.add(ev["id"])
     for jam, grup in sorted(antre.items()):
         # rilis lain di jam yang sama belum keluar angkanya: tunggu sebentar supaya masuk satu PDF
@@ -1378,6 +1463,15 @@ def main(now=None):
     if PDF_MODE and w.weekday() == 0 and w.hour >= REKAP_HOUR and st.get("rekap_minggu") != pekan:
         if kirim_rekap(now):
             st["rekap_minggu"] = pekan
+    # rekap bulanan: tanggal 1 pagi, bulan lalu per negara
+    bulan = str(_bulan_lalu(now)[0])[:7]
+    if PDF_MODE and w.day == 1 and w.hour >= REKAP_HOUR and st.get("rekap_bulan") != bulan:
+        if kirim_bulanan(now):
+            st["rekap_bulan"] = bulan
+    # PDF harian 20:00 WIB
+    if PDF_MODE and w.hour >= HARIAN_HOUR and st.get("harian") != str(w.date()):
+        if kirim_harian(now):
+            st["harian"] = str(w.date())
 
     # simpan dulu catatan Discord, supaya aman walau langkah Sheets lama
     st["posted"], st["reminded"] = list(posted), list(reminded)

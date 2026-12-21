@@ -39,6 +39,18 @@ on:
         required: false
         default: "7"
         type: string
+      tes_harian:
+        description: "Tes: kirim PDF harian (rilis sejak 20:00 kemarin) ke Discord sekarang"
+        type: boolean
+        default: false
+      test_tanggal:
+        description: "Tes PDF harian: tanggal (YYYY-MM-DD), kosong = hari ini"
+        type: string
+        default: ""
+      tes_bulanan:
+        description: "Tes: kirim rekap bulanan (bulan lalu, per negara) ke Discord sekarang"
+        type: boolean
+        default: false
       tes_rekap:
         description: "Tes: kirim rekap mingguan (PDF) minggu lalu ke Discord sekarang"
         type: boolean
@@ -58,7 +70,7 @@ permissions:
 
 jobs:
   pantau:
-    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_send != true && inputs.pratinjau != true && inputs.tes_rekap != true) }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_send != true && inputs.pratinjau != true && inputs.tes_rekap != true && inputs.tes_harian != true && inputs.tes_bulanan != true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
@@ -153,7 +165,7 @@ jobs:
         run: gh workflow run calendar.yml --ref "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY"
 
   tes:
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.test_send == true || inputs.tes_rekap == true) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.test_send == true || inputs.tes_rekap == true || inputs.tes_harian == true || inputs.tes_bulanan == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -175,6 +187,9 @@ jobs:
           MIN_ALERT: SEDANG
           TEST_SEND: ${{ inputs.test_send && '1' || '0' }}
           TEST_REKAP: ${{ inputs.tes_rekap && '1' || '0' }}
+          TEST_HARIAN: ${{ inputs.tes_harian && '1' || '0' }}
+          TEST_TANGGAL: ${{ inputs.test_tanggal }}
+          TEST_BULANAN: ${{ inputs.tes_bulanan && '1' || '0' }}
           TEST_MATCH: ${{ inputs.test_match }}
           TEST_COUNTRY: ${{ inputs.test_country }}
           TEST_BACK_DAYS: ${{ inputs.test_back_days }}

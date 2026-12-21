@@ -37,9 +37,10 @@ Hasil rilis dikirim sebagai PDF (`laporan_pdf.py`) di atas template Victoria Sek
 Header, logo, footer dan halaman disclaimer diambil apa adanya dari PDF template; bot hanya mengisi konten,
 tanggal dan nomor halaman. Membuat ulang latar dari template baru: `python tools/bikin_latar.py template.pdf aset/latar.pdf`.
 
-- **Satu PDF per jam rilis.** Rilis yang jadwalnya sama digabung; bot menunggu maks 3 menit
-  (`TUNGGU_GABUNG_MENIT`) supaya angka rilis lain di jam itu ikut masuk. Nama file memakai nama indikator,
-  mis. `Economic Update_NFP & Unemployment Rate US.pdf`.
+- **PDF harian pukul 20:00 WIB** (`Economic Update Daily ...pdf`): semua rilis sejak 20:00 kemarin sampai
+  sebelum 20:00 hari ini; rilis pukul 20:00 ke atas masuk PDF hari berikutnya. Hari tanpa rilis tidak dikirim.
+- **PDF per jam rilis (realtime) sedang ditahan** (`RILIS_REALTIME=0`); rilis tetap langsung tercatat ke Sheets.
+  Bila dihidupkan: satu PDF per jam rilis, nama dari indikator (`Economic Update_NFP & Unemployment Rate US.pdf`).
 - **Per indikator:** judul (Inggris), negara · periode · hari, tanggal, jam rilis + bendera; grafik 2 tahun
   (garis merah Victoria = Actual, putus-putus abu-abu = Forecast bila ada, tanpa gridline); kotak Actual /
   Forecast / Previous dengan panah selisih; sumber. Narasi di kanan (`narasi.py`, tanpa AI): inti rilis,
@@ -49,6 +50,8 @@ tanggal dan nomor halaman. Membuat ulang latar dari template baru: `python tools
   tengah halaman. Sebelum dikirim, PDF diperiksa: tidak boleh ada teks/grafik yang menimpa atau keluar area.
   Bila gagal, dikirim embed lama sebagai cadangan (`PDF_MODE=0` untuk kembali ke embed sepenuhnya).
 - **Rekap mingguan** (`Economic Update Weekly ...pdf`): Senin mulai 07:00 WIB, semua rilis minggu lalu, format sama.
+- **Rekap bulanan** (`Economic Update Monthly ...pdf`): tanggal 1 mulai 07:00 WIB, bulan lalu, tiga PDF:
+  Indonesia, US, dan Global (negara lain digabung). Satu seri cukup rilis terakhirnya di bulan itu.
 - **Seri dibekukan** (`config/beku.json`): tidak dikirim ke Discord, tetap dicatat ke Google Sheets.
 - **Jadwal harian/mingguan** dikirim ke `DISCORD_WEBHOOK_JADWAL` (kalau kosong, ke webhook utama).
 
@@ -70,6 +73,7 @@ Cadangan: cron GitHub tiap jam. Detail di komentar `.github/workflows/calendar.y
 ## Tes dari tab Actions → Calendar Bot → Run workflow
 - `test_send`: kirim PDF satu jam rilis ke Discord (opsional `test_match`, `test_country`, `test_back_days`).
 - `tes_rekap`: kirim rekap mingguan (minggu lalu) ke Discord sekarang.
+- `tes_harian` (+ `test_tanggal`): kirim PDF harian; `tes_bulanan`: kirim rekap bulanan bulan lalu.
 - `pratinjau`: susun narasi semua indikator ke data asli setahun terakhir, tanpa mengirim apa pun.
 
 ## Atur sendiri (di calendar.yml)
