@@ -183,24 +183,30 @@ def judul_dasar(title):
         t = t2
 
 
-def _muat_beku():
+def _muat(nama, kunci):
     try:
-        raw = json.loads((ROOT / "config" / "beku.json").read_text(encoding="utf-8")).get("beku", {})
-    except (OSError, ValueError) as e:
-        log.warning("config/beku.json tidak terbaca (%s): tidak ada seri yang dibekukan", e)
-        return set()
+        raw = json.loads((ROOT / "config" / nama).read_text(encoding="utf-8")).get(kunci, {})
+    except (OSError, ValueError):
+        return None
     return {(c, judul_dasar(t)) for c, titles in raw.items() for t in titles}
 
 
 BEKU = None
+PERTAHANKAN = None
 
 
 def beku(ev):
-    """True = seri ini dibekukan: tidak dikirim ke Discord, tapi tetap dicatat ke Sheets."""
-    global BEKU
-    if BEKU is None:
-        BEKU = _muat_beku()
-    return (ev.get("country"), judul_dasar(ev.get("title"))) in BEKU
+    """True = seri ini tidak dikirim ke Discord (tetap dicatat ke Sheets).
+    Bila config/pertahankan.json ada, hanya seri di daftar itu yang dikirim (daftar putih).
+    Tanpa file itu, dipakai config/beku.json (daftar hitam)."""
+    global BEKU, PERTAHANKAN
+    if PERTAHANKAN is None:
+        PERTAHANKAN = _muat("pertahankan.json", "pertahankan") or set()
+        BEKU = _muat("beku.json", "beku") or set()
+    kunci = (ev.get("country"), judul_dasar(ev.get("title")))
+    if PERTAHANKAN:
+        return kunci not in PERTAHANKAN
+    return kunci in BEKU
 
 
 # ---------------------------------------------------------------- analisis
@@ -750,7 +756,10 @@ def send_daily_preview(now):
 
 # ---------------------------------------------------------------- PDF Economic Update
 def layak_kirim(ev):
-    return LEVEL_RANK[classify(ev)[0]] >= LEVEL_RANK.get(MIN_ALERT, 1) and not beku(ev)
+    """Masuk PDF Discord: tepat daftar Pertahankan (bila ada), selain itu level >= MIN_ALERT dan tidak dibekukan."""
+    if not beku(ev) and (PERTAHANKAN or LEVEL_RANK[classify(ev)[0]] >= LEVEL_RANK.get(MIN_ALERT, 1)):
+        return True
+    return False
 
 
 def _hari_tgl(t):

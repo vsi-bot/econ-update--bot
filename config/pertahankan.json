@@ -1,0 +1,46 @@
+{
+  "_catatan": "DAFTAR PUTIH: hanya seri ini yang dikirim ke Discord (PDF harian/mingguan/bulanan). Semua rilis lain tetap dicatat ke Google Sheets. Akhiran tahap rilis (Prel, Adv, 2nd Est, Final, Revised, Flash) diabaikan saat dicocokkan. Sumber: Sheet 'Daftar Indikator Calendar Bot', Keputusan = Pertahankan (Prioritas Tinggi), 21 Des 2026.",
+  "pertahankan": {
+    "ID": [
+      "Core Inflation Rate YoY",
+      "Current Account to GDP",
+      "Exports YoY",
+      "GDP Growth Rate YoY",
+      "Imports YoY",
+      "Inflation Rate YoY",
+      "Interest Rate Decision",
+      "Balance of Trade",
+      "Foreign Exchange Reserves",
+      "Loan Growth YoY"
+    ],
+    "US": [
+      "Core Inflation Rate MoM",
+      "Core Inflation Rate YoY",
+      "Core PCE Price Index MoM",
+      "Core PCE Price Index YoY",
+      "GDP Growth Rate QoQ",
+      "Inflation Rate MoM",
+      "Inflation Rate YoY",
+      "Interest Rate",
+      "Non Farm Payrolls",
+      "Unemployment Rate",
+      "Average Hourly Earnings MoM",
+      "ISM Manufacturing PMI",
+      "ISM Services PMI",
+      "Retail Sales MoM"
+    ],
+    "CN": [
+      "Exports YoY",
+      "GDP Growth Rate YoY",
+      "Imports YoY",
+      "Loan Prime Rate 1Y",
+      "NBS Manufacturing PMI"
+    ],
+    "EU": [
+      "ECB Interest Rate Decision"
+    ],
+    "JP": [
+      "Interest Rate"
+    ]
+  }
+}

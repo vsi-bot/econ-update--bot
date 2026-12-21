@@ -52,7 +52,8 @@ tanggal dan nomor halaman. Membuat ulang latar dari template baru: `python tools
 - **Rekap mingguan** (`Economic Update Weekly ...pdf`): Senin mulai 07:00 WIB, semua rilis minggu lalu, format sama.
 - **Rekap bulanan** (`Economic Update Monthly ...pdf`): tanggal 1 mulai 07:00 WIB, bulan lalu, tiga PDF:
   Indonesia, US, dan Global (negara lain digabung). Satu seri cukup rilis terakhirnya di bulan itu.
-- **Seri dibekukan** (`config/beku.json`): tidak dikirim ke Discord, tetap dicatat ke Google Sheets.
+- **Daftar indikator yang dikirim** (`config/pertahankan.json`, daftar putih): hanya seri berstatus Pertahankan
+  di Sheet "Daftar Indikator Calendar Bot" yang masuk PDF. Semua rilis lain tetap dicatat ke Google Sheets.
 - **Jadwal harian/mingguan** dikirim ke `DISCORD_WEBHOOK_JADWAL` (kalau kosong, ke webhook utama).
 
 Menambah atau mengubah narasi suatu indikator: tambah/ubah entri di daftar `PROFIL` di `narasi.py`.
