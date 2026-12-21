@@ -23,12 +23,13 @@ def terakhir(country, title):
 
 paket = {}
 for nama, (c, t) in {"bi_rate": ("ID", "Interest Rate Decision"), "nfp": ("US", "Non Farm Payrolls"),
-                     "cpi": ("US", "Inflation Rate YoY")}.items():
+                     "cpi": ("US", "Inflation Rate YoY"), "boj": ("JP", "Interest Rate"),
+                     "cadev": ("ID", "Foreign Exchange Reserves")}.items():
     ev = terakhir(c, t)
     if not ev:
         print("tidak ketemu", nama)
         continue
-    grup = [e for e in evs if e["date"] == ev["date"] and e.get("actual") is not None and kirim(e)]
+    grup = [e for e in evs if e["date"] == ev["date"] and e.get("country") == ev.get("country") and e.get("actual") is not None and kirim(e)]
     out = []
     for e in grup:
         hist = cb.series_history(e, now, days=800)
