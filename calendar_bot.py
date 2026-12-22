@@ -743,12 +743,24 @@ def daily_preview_embeds(events, now):
     return embeds
 
 
-def send_daily_preview(now):
-    events = fetch_events(now, back_days=1, fwd_days=7)
+def kirim_jadwal(embeds):
+    """Jadwal ke webhook jadwal. Bila secret kosong atau webhook-nya ditolak Discord, kirim ke webhook utama
+    supaya jadwal tidak hilang."""
     if not os.getenv("DISCORD_WEBHOOK_JADWAL"):
         log.warning("Secret DISCORD_WEBHOOK_JADWAL kosong: jadwal dikirim ke webhook utama")
-    embeds = daily_preview_embeds(events, now)
-    discord(embeds, webhook=WEBHOOK_JADWAL)
+        discord(embeds)
+        return
+    try:
+        discord(embeds, webhook=WEBHOOK_JADWAL)
+    except requests.HTTPError as e:
+        log.warning("Webhook jadwal ditolak Discord (%s): jadwal dikirim ke webhook utama",
+                    e.response.status_code if e.response is not None else e)
+        discord(embeds)
+
+
+def send_daily_preview(now):
+    events = fetch_events(now, back_days=1, fwd_days=7)
+    kirim_jadwal(daily_preview_embeds(events, now))
     if not DRY_RUN:
         st = load_state()
         st["preview_date"] = str(now.astimezone(WIB).date())
@@ -1416,9 +1428,7 @@ def main(now=None):
         # Bot kini jalan 24/7: Sabtu/Minggu hanya kirim kalau memang ada rilis penting hari itu.
         ada_rilis = any(_on_daily_slate(e, today) and LEVEL_RANK[classify(e)[0]] >= 1 for e in events)
         if today.weekday() < 5 or ada_rilis:
-            if not os.getenv("DISCORD_WEBHOOK_JADWAL"):
-                log.warning("Secret DISCORD_WEBHOOK_JADWAL kosong: jadwal dikirim ke webhook utama")
-            discord(daily_preview_embeds(events, now), webhook=WEBHOOK_JADWAL)
+            kirim_jadwal(daily_preview_embeds(events, now))
         st["preview_date"] = str(today)
 
     # 2) pengingat ±30 menit sebelum event TINGGI
