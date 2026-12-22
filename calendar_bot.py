@@ -745,6 +745,8 @@ def daily_preview_embeds(events, now):
 
 def send_daily_preview(now):
     events = fetch_events(now, back_days=1, fwd_days=7)
+    if not os.getenv("DISCORD_WEBHOOK_JADWAL"):
+        log.warning("Secret DISCORD_WEBHOOK_JADWAL kosong: jadwal dikirim ke webhook utama")
     embeds = daily_preview_embeds(events, now)
     discord(embeds, webhook=WEBHOOK_JADWAL)
     if not DRY_RUN:
@@ -1414,6 +1416,8 @@ def main(now=None):
         # Bot kini jalan 24/7: Sabtu/Minggu hanya kirim kalau memang ada rilis penting hari itu.
         ada_rilis = any(_on_daily_slate(e, today) and LEVEL_RANK[classify(e)[0]] >= 1 for e in events)
         if today.weekday() < 5 or ada_rilis:
+            if not os.getenv("DISCORD_WEBHOOK_JADWAL"):
+                log.warning("Secret DISCORD_WEBHOOK_JADWAL kosong: jadwal dikirim ke webhook utama")
             discord(daily_preview_embeds(events, now), webhook=WEBHOOK_JADWAL)
         st["preview_date"] = str(today)
 
