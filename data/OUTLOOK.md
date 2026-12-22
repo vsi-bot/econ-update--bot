@@ -1,6 +1,6 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-21 21:20 UTC_
+_Update terakhir: 2026-12-22 07:07 UTC_
 
 ## Indonesia
 
@@ -38,7 +38,7 @@ _Update terakhir: 2026-12-21 21:20 UTC_
 | Tenaga kerja | [Tingkat pengangguran AS (%)](https://fred.stlouisfed.org/series/UNRATE) | 2026-11-01 | 4.0 |
 | Pertumbuhan | [Pertumbuhan GDP riil AS (% qoq, annualized)](https://fred.stlouisfed.org/series/A191RL1Q225SBEA) | 2026-07-01 | 4.3 |
 | Pasar | [US Treasury 10 tahun (%)](https://fred.stlouisfed.org/series/DGS10) | 2026-12-18 | 4.98 |
-|  | [Indeks dolar AS (broad)](https://fred.stlouisfed.org/series/DTWEXBGS) | 2026-12-11 | 125.16 |
+|  | [Indeks dolar AS (broad)](https://fred.stlouisfed.org/series/DTWEXBGS) | 2026-12-18 | 125.88 |
 |  | [USD/IDR rata-rata bulanan (OECD via FRED)](https://fred.stlouisfed.org/series/CCUSMA02IDM618N) | 2026-11-01 | 18209.24 |
 
 ## Rilis terbaru The Fed

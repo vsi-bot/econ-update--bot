@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21 21:20 UTC",
+  "updated_at": "2026-12-22 07:07 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -249,8 +249,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "Indeks dolar AS (broad)",
-      "period": "2026-12-11",
-      "value": 125.16,
+      "period": "2026-12-18",
+      "value": 125.88,
       "url": "https://fred.stlouisfed.org/series/DTWEXBGS"
     },
     {
