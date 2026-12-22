@@ -39,6 +39,10 @@ on:
         required: false
         default: "7"
         type: string
+      tes_jadwal:
+        description: "Tes: kirim jadwal rilis hari ini ke webhook jadwal sekarang"
+        type: boolean
+        default: false
       tes_harian:
         description: "Tes: kirim PDF harian (rilis sejak 20:00 kemarin) ke Discord sekarang"
         type: boolean
@@ -70,7 +74,7 @@ permissions:
 
 jobs:
   pantau:
-    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_send != true && inputs.pratinjau != true && inputs.tes_rekap != true && inputs.tes_harian != true && inputs.tes_bulanan != true) }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_send != true && inputs.pratinjau != true && inputs.tes_rekap != true && inputs.tes_harian != true && inputs.tes_bulanan != true && inputs.tes_jadwal != true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
@@ -165,7 +169,7 @@ jobs:
         run: gh workflow run calendar.yml --ref "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY"
 
   tes:
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.test_send == true || inputs.tes_rekap == true || inputs.tes_harian == true || inputs.tes_bulanan == true) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.test_send == true || inputs.tes_rekap == true || inputs.tes_harian == true || inputs.tes_bulanan == true || inputs.tes_jadwal == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -190,6 +194,7 @@ jobs:
           TEST_HARIAN: ${{ inputs.tes_harian && '1' || '0' }}
           TEST_TANGGAL: ${{ inputs.test_tanggal }}
           TEST_BULANAN: ${{ inputs.tes_bulanan && '1' || '0' }}
+          PREVIEW_NOW: ${{ inputs.tes_jadwal && '1' || '0' }}
           TEST_MATCH: ${{ inputs.test_match }}
           TEST_COUNTRY: ${{ inputs.test_country }}
           TEST_BACK_DAYS: ${{ inputs.test_back_days }}
