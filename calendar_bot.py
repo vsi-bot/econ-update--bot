@@ -829,8 +829,15 @@ def kirim_harian(now, tes=False):
     mulai = akhir - dt.timedelta(days=1)
     events = fetch_events(now, back_days=2, fwd_days=40)
     evs = [e for e in events if e.get("actual") is not None and layak_kirim(e) and mulai <= parse_dt(e["date"]) < akhir]
+    if tes and os.getenv("TEST_SATU") == "1":
+        evs = evs[:1]                       # uji jalur satu indikator
     if not evs:
         log.info("PDF harian %s: tidak ada rilis", hari)
+        return True
+    if len(evs) == 1:
+        # hanya satu indikator: tidak dibuat PDF, cukup pesan highlight (grafik + narasi) di Discord
+        log.info("Harian %s: hanya 1 indikator (%s), dikirim sebagai pesan highlight", hari, evs[0].get("title"))
+        kirim_embed(evs[0], events, now, tes=tes)
         return True
     log.info("PDF harian %s: %d rilis", hari, len(evs))
     nama = f"Economic Update Daily {hari.day} {BULAN[hari.month - 1]} {hari.year}.pdf"

@@ -38,7 +38,8 @@ Header, logo, footer dan halaman disclaimer diambil apa adanya dari PDF template
 tanggal dan nomor halaman. Membuat ulang latar dari template baru: `python tools/bikin_latar.py template.pdf aset/latar.pdf`.
 
 - **PDF harian pukul 20:00 WIB** (`Economic Update Daily ...pdf`): semua rilis sejak 20:00 kemarin sampai
-  sebelum 20:00 hari ini; rilis pukul 20:00 ke atas masuk PDF hari berikutnya. Hari tanpa rilis tidak dikirim.
+  sebelum 20:00 hari ini; rilis pukul 20:00 ke atas masuk PDF hari berikutnya. Hari tanpa rilis tidak dikirim. Bila hanya
+  1 indikator, tidak dibuat PDF: dikirim pesan highlight (grafik + narasi) saja. Weekly/Monthly tetap PDF.
 - **PDF per jam rilis (realtime) sedang ditahan** (`RILIS_REALTIME=0`); rilis tetap langsung tercatat ke Sheets.
   Bila dihidupkan: satu PDF per jam rilis, nama dari indikator (`Economic Update_NFP & Unemployment Rate US.pdf`).
 - **Per indikator:** judul (Inggris), negara · periode · hari, tanggal, jam rilis + bendera; grafik 2 tahun
