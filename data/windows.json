@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T15:22:19Z",
+ "generated_at": "2026-12-23T15:30:40Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,18 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-23T12:55:00Z",
-   "end": "2026-12-23T15:30:00Z",
-   "start_wib": "Rab, 23 Des 2026 19:55 WIB",
-   "end_wib": "Rab, 23 Des 2026 22:30 WIB",
-   "events": [
-    "PDF harian 20:00 WIB",
-    "US Core PCE Price Index YoY Wed 20:30 WIB",
-    "US Core PCE Price Index MoM Wed 20:30 WIB",
-    "US GDP Growth Rate QoQ Final Wed 20:30 WIB"
-   ]
-  },
   {
    "start": "2026-12-23T23:55:00Z",
    "end": "2026-12-24T00:15:00Z",
