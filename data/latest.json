@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-23 06:40 UTC",
+  "updated_at": "2026-12-23 19:22 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -186,7 +186,7 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Moneter",
       "indicator": "Fed Funds Rate - batas atas target (%)",
-      "period": "2026-12-22",
+      "period": "2026-12-23",
       "value": 4.25,
       "url": "https://fred.stlouisfed.org/series/DFEDTARU"
     },
@@ -213,8 +213,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Inflasi",
       "indicator": "Core PCE AS (% yoy)",
-      "period": "2026-10-01",
-      "value": 3.26,
+      "period": "2026-11-01",
+      "value": 3.41,
       "url": "https://fred.stlouisfed.org/series/PCEPILFE"
     },
     {
