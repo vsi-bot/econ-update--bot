@@ -1,6 +1,6 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-22 19:42 UTC_
+_Update terakhir: 2026-12-23 06:40 UTC_
 
 ## Indonesia
 
@@ -9,7 +9,7 @@ _Update terakhir: 2026-12-22 19:42 UTC_
 | Moneter | [BI-Rate](https://www.bi.go.id) | Dec. 2026 | 6.25% |
 |  | [Suku bunga Deposit Facility](https://www.bi.go.id) | Dec. 2026 | 5.5% |
 |  | [Suku bunga Lending Facility](https://www.bi.go.id) | Dec. 2026 | 7% |
-|  | [Uang beredar M2 (yoy)](https://www.tradingview.com/economic-calendar/) | Oct. 2026 | 9.3% |
+|  | [Uang beredar M2 (yoy)](https://www.tradingview.com/economic-calendar/) | Nov. 2026 | 8.5% |
 |  | [Pertumbuhan kredit (yoy)](https://www.bi.go.id) | Nov. 2026 | 13.79% |
 | Inflasi | [Inflasi (yoy)](https://www.bps.go.id/) | Nov. 2026 | 3.01% |
 |  | [Inflasi (mtm)](https://www.bps.go.id/) | Nov. 2026 | -0.04% |
@@ -37,7 +37,7 @@ _Update terakhir: 2026-12-22 19:42 UTC_
 |  | [Core PCE AS (% yoy)](https://fred.stlouisfed.org/series/PCEPILFE) | 2026-10-01 | 3.26 |
 | Tenaga kerja | [Tingkat pengangguran AS (%)](https://fred.stlouisfed.org/series/UNRATE) | 2026-11-01 | 4.0 |
 | Pertumbuhan | [Pertumbuhan GDP riil AS (% qoq, annualized)](https://fred.stlouisfed.org/series/A191RL1Q225SBEA) | 2026-07-01 | 4.3 |
-| Pasar | [US Treasury 10 tahun (%)](https://fred.stlouisfed.org/series/DGS10) | 2026-12-18 | 4.98 |
+| Pasar | [US Treasury 10 tahun (%)](https://fred.stlouisfed.org/series/DGS10) | 2026-12-21 | 5.02 |
 |  | [Indeks dolar AS (broad)](https://fred.stlouisfed.org/series/DTWEXBGS) | 2026-12-18 | 125.88 |
 |  | [USD/IDR rata-rata bulanan (OECD via FRED)](https://fred.stlouisfed.org/series/CCUSMA02IDM618N) | 2026-11-01 | 18209.24 |
 

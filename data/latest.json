@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22 19:42 UTC",
+  "updated_at": "2026-12-23 06:40 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -33,8 +33,8 @@
       "source": "Indonesia",
       "group": "Moneter",
       "indicator": "Uang beredar M2 (yoy)",
-      "period": "Oct. 2026",
-      "value": "9.3%",
+      "period": "Nov. 2026",
+      "value": "8.5%",
       "url": "https://www.tradingview.com/economic-calendar/"
     },
     {
@@ -240,8 +240,8 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Pasar",
       "indicator": "US Treasury 10 tahun (%)",
-      "period": "2026-12-18",
-      "value": 4.98,
+      "period": "2026-12-21",
+      "value": 5.02,
       "url": "https://fred.stlouisfed.org/series/DGS10"
     },
     {
