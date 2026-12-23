@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T15:31:15Z",
+ "generated_at": "2026-12-23T19:56:26Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -131,6 +131,24 @@
    "end": "2026-12-30T13:20:00Z",
    "start_wib": "Rab, 30 Des 2026 19:55 WIB",
    "end_wib": "Rab, 30 Des 2026 20:20 WIB",
+   "events": [
+    "PDF harian 20:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-30T23:55:00Z",
+   "end": "2026-12-31T00:15:00Z",
+   "start_wib": "Kam, 31 Des 2026 06:55 WIB",
+   "end_wib": "Kam, 31 Des 2026 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2026-12-31T12:55:00Z",
+   "end": "2026-12-31T13:20:00Z",
+   "start_wib": "Kam, 31 Des 2026 19:55 WIB",
+   "end_wib": "Kam, 31 Des 2026 20:20 WIB",
    "events": [
     "PDF harian 20:00 WIB"
    ]
