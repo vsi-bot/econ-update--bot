@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24 06:52 UTC",
+  "updated_at": "2026-12-24 19:18 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -186,7 +186,7 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Moneter",
       "indicator": "Fed Funds Rate - batas atas target (%)",
-      "period": "2026-12-23",
+      "period": "2026-12-24",
       "value": 4.25,
       "url": "https://fred.stlouisfed.org/series/DFEDTARU"
     },
