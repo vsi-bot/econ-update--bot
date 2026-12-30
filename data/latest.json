@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30 07:26 UTC",
+  "updated_at": "2026-12-30 19:57 UTC",
   "indicators": [
     {
       "key": "TV:ECONOMICS:IDINTR",
@@ -186,7 +186,7 @@
       "source": "Amerika Serikat (FRED)",
       "group": "Moneter",
       "indicator": "Fed Funds Rate - batas atas target (%)",
-      "period": "2026-12-29",
+      "period": "2026-12-30",
       "value": 4.25,
       "url": "https://fred.stlouisfed.org/series/DFEDTARU"
     },
@@ -264,6 +264,13 @@
     }
   ],
   "news": [
+    {
+      "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+      "source": "The Fed",
+      "title": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+      "date": "Wed, 30 Dec 2026 19:00:00 GMT",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm"
+    },
     {
       "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
       "source": "The Fed",
@@ -361,13 +368,6 @@
       "title": "Minutes of the Board's discount rate meetings on June 8 and June 17, 2026",
       "date": "Tue, 14 Jul 2026 18:00:00 GMT",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260714a.htm"
-    },
-    {
-      "id": "FED:https://www.federalreserve.gov/newsevents/pressreleases/monetary20260709a.htm",
-      "source": "The Fed",
-      "title": "Federal Reserve announces the leadership and objectives of its task forces to advance the conduct of monetary policy",
-      "date": "Thu, 9 Jul 2026 19:00:00 GMT",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260709a.htm"
     }
   ]
 }

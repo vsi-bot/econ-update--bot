@@ -1,6 +1,6 @@
 # Economic Outlook Monitor
 
-_Update terakhir: 2026-12-30 07:26 UTC_
+_Update terakhir: 2026-12-30 19:57 UTC_
 
 ## Indonesia
 
@@ -31,7 +31,7 @@ _Update terakhir: 2026-12-30 07:26 UTC_
 
 | Kelompok | Indikator | Periode | Nilai |
 |---|---|---|---|
-| Moneter | [Fed Funds Rate - batas atas target (%)](https://fred.stlouisfed.org/series/DFEDTARU) | 2026-12-29 | 4.25 |
+| Moneter | [Fed Funds Rate - batas atas target (%)](https://fred.stlouisfed.org/series/DFEDTARU) | 2026-12-30 | 4.25 |
 |  | [Fed Funds Rate efektif (%)](https://fred.stlouisfed.org/series/FEDFUNDS) | 2026-11-01 | 3.88 |
 | Inflasi | [Inflasi CPI AS (% yoy)](https://fred.stlouisfed.org/series/CPIAUCSL) | 2026-11-01 | 3.73 |
 |  | [Core PCE AS (% yoy)](https://fred.stlouisfed.org/series/PCEPILFE) | 2026-11-01 | 3.41 |
@@ -43,6 +43,7 @@ _Update terakhir: 2026-12-30 07:26 UTC_
 
 ## Rilis terbaru The Fed
 
+- Wed, 30 Dec 2026 19:00:00 GMT · [Minutes of the Federal Open Market Committee, December 8-9, 2026](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm)
 - Wed, 9 Dec 2026 19:00:00 GMT · [Federal Reserve issues FOMC statement](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm)
 - Wed, 9 Dec 2026 19:00:00 GMT · [Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm)
 - Tue, 24 Nov 2026 19:00:00 GMT · [Minutes of the Board's discount rate meetings on October 19 and October 28, 2026](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm)
@@ -52,6 +53,5 @@ _Update terakhir: 2026-12-30 07:26 UTC_
 - Tue, 13 Oct 2026 18:00:00 GMT · [Minutes of the Board's discount rate meetings on August 17, September 9, and September 16, 2026](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261013a.htm)
 - Wed, 7 Oct 2026 18:00:00 GMT · [Minutes of the Federal Open Market Committee, September 15-16, 2026](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261007a.htm)
 - Wed, 16 Sep 2026 18:00:00 GMT · [Federal Reserve issues FOMC statement](https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm)
-- Wed, 16 Sep 2026 18:00:00 GMT · [Federal Reserve Board and Federal Open Market Committee release economic projections from the September 15-16 FOMC meeting](https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916b.htm)
 
 _Sumber: kalender ekonomi TradingView (data BPS/BI), FRED, federalreserve.gov_
