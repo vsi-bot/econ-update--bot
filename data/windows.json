@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T03:24:59Z",
+ "generated_at": "2026-12-31T03:30:11Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,16 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-30T23:55:00Z",
-   "end": "2026-12-31T03:30:00Z",
-   "start_wib": "Kam, 31 Des 2026 06:55 WIB",
-   "end_wib": "Kam, 31 Des 2026 10:30 WIB",
-   "events": [
-    "kalender harian 07:00 WIB",
-    "CN NBS Manufacturing PMI Thu 08:30 WIB"
-   ]
-  },
   {
    "start": "2026-12-31T12:55:00Z",
    "end": "2026-12-31T13:20:00Z",
