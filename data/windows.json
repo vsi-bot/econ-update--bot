@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T13:20:47Z",
+ "generated_at": "2026-12-31T18:40:31Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -164,6 +164,33 @@
    "end": "2027-01-07T13:20:00Z",
    "start_wib": "Kam, 07 Jan 2027 19:55 WIB",
    "end_wib": "Kam, 07 Jan 2027 20:20 WIB",
+   "events": [
+    "PDF harian 20:00 WIB"
+   ]
+  },
+  {
+   "start": "2027-01-07T14:30:00Z",
+   "end": "2027-01-07T17:00:00Z",
+   "start_wib": "Kam, 07 Jan 2027 21:30 WIB",
+   "end_wib": "Jum, 08 Jan 2027 00:00 WIB",
+   "events": [
+    "US ISM Services PMI Thu 22:00 WIB"
+   ]
+  },
+  {
+   "start": "2027-01-07T23:55:00Z",
+   "end": "2027-01-08T00:15:00Z",
+   "start_wib": "Jum, 08 Jan 2027 06:55 WIB",
+   "end_wib": "Jum, 08 Jan 2027 07:15 WIB",
+   "events": [
+    "kalender harian 07:00 WIB"
+   ]
+  },
+  {
+   "start": "2027-01-08T12:55:00Z",
+   "end": "2027-01-08T13:20:00Z",
+   "start_wib": "Jum, 08 Jan 2027 19:55 WIB",
+   "end_wib": "Jum, 08 Jan 2027 20:20 WIB",
    "events": [
     "PDF harian 20:00 WIB"
    ]
