@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-01T13:20:33Z",
+ "generated_at": "2027-01-01T16:38:08Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -170,11 +170,14 @@
   },
   {
    "start": "2027-01-08T12:55:00Z",
-   "end": "2027-01-08T13:20:00Z",
+   "end": "2027-01-08T15:30:00Z",
    "start_wib": "Jum, 08 Jan 2027 19:55 WIB",
-   "end_wib": "Jum, 08 Jan 2027 20:20 WIB",
+   "end_wib": "Jum, 08 Jan 2027 22:30 WIB",
    "events": [
-    "PDF harian 20:00 WIB"
+    "PDF harian 20:00 WIB",
+    "US Average Hourly Earnings MoM Fri 20:30 WIB",
+    "US Non Farm Payrolls Fri 20:30 WIB",
+    "US Unemployment Rate Fri 20:30 WIB"
    ]
   }
  ]
