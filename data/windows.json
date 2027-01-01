@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T23:50:42Z",
+ "generated_at": "2027-01-01T00:15:22Z",
  "source": "tradingview",
  "params": {
   "sebelum_menit": 30,
@@ -9,15 +9,6 @@
   "min_alert": "SEDANG"
  },
  "windows": [
-  {
-   "start": "2026-12-31T23:55:00Z",
-   "end": "2027-01-01T00:15:00Z",
-   "start_wib": "Jum, 01 Jan 2027 06:55 WIB",
-   "end_wib": "Jum, 01 Jan 2027 07:15 WIB",
-   "events": [
-    "kalender harian 07:00 WIB"
-   ]
-  },
   {
    "start": "2027-01-01T12:55:00Z",
    "end": "2027-01-01T13:20:00Z",
